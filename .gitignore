@@ -1,0 +1,13 @@
+# Data (raw and processed)
+data/
+
+# Large files
+*.zip
+*.ibw
+*.npy
+*.gif
+
+# System and cache files
+.DS_Store
+__pycache__/
+.ipynb_checkpoints/
