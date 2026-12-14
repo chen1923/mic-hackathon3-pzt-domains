@@ -43,23 +43,35 @@ def classify(r, sigma=SIGMA, agree=AGREE):
     return k, a, cls, final
 
 
-def maps_figure(height, final, vmap, cls, size):
+def maps_figure(h0, h1, final, vmap, cls, size):
+    """Top: topography of the first and last frame and its change. Bottom: states and map."""
     plt.rcParams.update({"font.family": "Arial", "font.size": 13})
-    fig, ax = plt.subplots(1, 4, figsize=(17, 5), layout="constrained")
-    ext = [0, size[1], 0, size[0]]
-    kw = dict(origin="lower", extent=ext, interpolation="nearest")
-    lo, hi = np.percentile(height, [1, 99])
-    ax[0].imshow(height, cmap="gray", vmin=lo, vmax=hi, **kw)
+    fig, ax = plt.subplots(2, 3, figsize=(14.5, 9.6), layout="constrained",
+                           sharex=True, sharey=True)
+    kw = dict(origin="lower", extent=[0, size[1], 0, size[0]], interpolation="nearest")
+    h0, h1 = h0 - np.median(h0), h1 - np.median(h1)
+    lo, hi = np.percentile([h0, h1], [1, 99])
+    for a, h in zip(ax[0], (h0, h1)):
+        im = a.imshow(h, cmap="gray", vmin=lo, vmax=hi, **kw)
+    fig.colorbar(im, ax=ax[0, 1], label="Height (nm)")
+    lim = np.percentile(np.abs(h1 - h0), 99)
+    im = ax[0, 2].imshow(h1 - h0, cmap="coolwarm", vmin=-lim, vmax=lim, **kw)
+    fig.colorbar(im, ax=ax[0, 2], label="Height change (nm)")
     two = ListedColormap(["#d9a066", "#4a6fa5"])
-    ax[1].imshow(final[0], cmap=two, vmin=0, vmax=1, **kw)
-    ax[2].imshow(final[-1], cmap=two, vmin=0, vmax=1, **kw)
-    ax[3].imshow(np.where(cls == 0, 0, np.where(cls == 2, 1, np.where(cls == 3, 2, np.where(cls == 4, 3, np.nan)))),
-                 cmap=ListedColormap(["#e6e6e6", "#000000", "#e377c2", "#d62728"]), vmin=0, vmax=3, **kw)
-    im = ax[3].imshow(np.where(cls == 1, vmap, np.nan), cmap="viridis", **kw)
-    for a, t in zip(ax, ["Topography", "First frame", "Last frame", "Switching bias"]):
-        a.set(title=t, xlabel="x (µm)")
-    ax[0].set_ylabel("y (µm)")
-    fig.colorbar(im, ax=ax[3], label="Tip bias (V)")
+    ax[1, 0].imshow(final[0], cmap=two, vmin=0, vmax=1, **kw)
+    ax[1, 1].imshow(final[-1], cmap=two, vmin=0, vmax=1, **kw)
+    code = np.select([cls == 0, cls == 2, cls == 3, cls == 4], [0.0, 1, 2, 3], np.nan)
+    ax[1, 2].imshow(code, cmap=ListedColormap(["#e6e6e6", "#000000", "#e377c2", "#d62728"]),
+                    vmin=0, vmax=3, **kw)
+    im = ax[1, 2].imshow(np.where(cls == 1, vmap, np.nan), cmap="viridis", **kw)
+    fig.colorbar(im, ax=ax[1, 2], label="Tip bias (V)")
+    for a, t in zip(ax.flat, ["Topography, first", "Topography, last", "Height change",
+                              "State, first", "State, last", "Switching bias"]):
+        a.set_title(t)
+    for a in ax[1]:
+        a.set_xlabel("x (µm)")
+    for a in ax[:, 0]:
+        a.set_ylabel("y (µm)")
     fig.legend(handles=[Patch(color="#d9a066", label="Initial state"),
                         Patch(color="#4a6fa5", label="Final state"),
                         Patch(color="#e6e6e6", label="Final from start"),
@@ -116,7 +128,7 @@ def main():
         print(f"  {name}: first {mean[0]:.2f} last {mean[-1]:.2f} pm, slope {slope:.3f} pm/V")
 
     px = m.pixel_m[0] * 1e6
-    maps_figure(h[0], final, vmap, cls, (h.shape[1] * px, h.shape[2] * px))
+    maps_figure(h[0], h[-1], final, vmap, cls, (h.shape[1] * px, h.shape[2] * px))
     np.savez_compressed(PROCESSED / "HH_switching.npz", k=k, vmap=vmap, cls=cls, agree=agree,
                         shifts=shifts, rows=[win[1].start, win[1].stop], cols=[win[2].start, win[2].stop])
 
