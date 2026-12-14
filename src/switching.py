@@ -1,8 +1,9 @@
 """Switching bias map of series HH.
 
-State of a pixel = sign of the smoothed signed response. For each pixel the single
-step "initial state before frame k, final state from frame k on" that disagrees with
-the fewest frames gives the switching frame k. k = 0 means already in the final state
+State of a pixel = sign of the smoothed signed response: "favored" is the out-of-plane
+polarization sign that grows under positive tip bias, "unfavored" the opposite sign. For each pixel the single
+step "unfavored before frame k, favored from frame k on" that disagrees with
+the fewest frames gives the switching frame k. k = 0 means already favored
 at the start; k = N means never switched. Agreement = fraction of frames that fit.
 """
 import matplotlib
@@ -13,7 +14,7 @@ from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch
 from scipy.ndimage import gaussian_filter
 
-import linestyle as ls
+import originstyle as ls
 from load import PROCESSED, ROOT, load
 from quicklook import signed_response
 from register import align, common_window, drift_shifts
@@ -22,10 +23,10 @@ FIG = ROOT / "figures"
 SIGMA, AGREE = 1.0, 0.9   # smoothing (pixels), minimum agreement
 
 
-def fit_single_step(final):
-    """final: bool (frames, ny, nx). Return (k, agreement, reverse_agreement)."""
-    n = len(final)
-    ones = np.concatenate([np.zeros((1,) + final.shape[1:], int), np.cumsum(final, 0)])
+def fit_single_step(favored):
+    """favored: bool (frames, ny, nx). Return (k, agreement, reverse_agreement)."""
+    n = len(favored)
+    ones = np.concatenate([np.zeros((1,) + favored.shape[1:], int), np.cumsum(favored, 0)])
     k = np.arange(n + 1)[:, None, None]
     wrong = ones + (n - k) - (ones[-1] - ones)     # 1s before k plus 0s from k on
     reverse = n - wrong                            # same step in the opposite sense
@@ -33,17 +34,17 @@ def fit_single_step(final):
 
 
 def classify(r, sigma=SIGMA, agree=AGREE):
-    """0 = already final, 1 = switched, 2 = never switched, 3 = unclear,
-    4 = switched in the opposite direction (final to initial state)."""
-    final = np.stack([gaussian_filter(x, sigma) if sigma else x for x in r]) < 0
-    k, a, rev = fit_single_step(final)
+    """0 = already favored, 1 = switched, 2 = never switched, 3 = unclear,
+    4 = switched in the opposite direction (favored to unfavored)."""
+    favored = np.stack([gaussian_filter(x, sigma) if sigma else x for x in r]) < 0
+    k, a, rev = fit_single_step(favored)
     cls = np.where(k == 0, 0, np.where(k == len(r), 2, 1))
     cls[a < agree] = 3
     cls[(rev > a) & (rev >= agree)] = 4
-    return k, a, cls, final
+    return k, a, cls, favored
 
 
-def maps_figure(h0, h1, final, vmap, cls, size):
+def maps_figure(h0, h1, favored, vmap, cls, size):
     """Top: topography of the first and last frame and its change. Bottom: states and map."""
     plt.rcParams.update({"font.family": "Arial", "font.size": 13})
     fig, ax = plt.subplots(2, 3, figsize=(14.5, 9.6), layout="constrained",
@@ -58,8 +59,8 @@ def maps_figure(h0, h1, final, vmap, cls, size):
     im = ax[0, 2].imshow(h1 - h0, cmap="coolwarm", vmin=-lim, vmax=lim, **kw)
     fig.colorbar(im, ax=ax[0, 2], label="Height change (nm)")
     two = ListedColormap(["#d9a066", "#4a6fa5"])
-    ax[1, 0].imshow(final[0], cmap=two, vmin=0, vmax=1, **kw)
-    ax[1, 1].imshow(final[-1], cmap=two, vmin=0, vmax=1, **kw)
+    ax[1, 0].imshow(favored[0], cmap=two, vmin=0, vmax=1, **kw)
+    ax[1, 1].imshow(favored[-1], cmap=two, vmin=0, vmax=1, **kw)
     code = np.select([cls == 0, cls == 2, cls == 3, cls == 4], [0.0, 1, 2, 3], np.nan)
     ax[1, 2].imshow(code, cmap=ListedColormap(["#e6e6e6", "#000000", "#e377c2", "#d62728"]),
                     vmin=0, vmax=3, **kw)
@@ -72,9 +73,9 @@ def maps_figure(h0, h1, final, vmap, cls, size):
         a.set_xlabel("x (µm)")
     for a in ax[:, 0]:
         a.set_ylabel("y (µm)")
-    fig.legend(handles=[Patch(color="#d9a066", label="Initial state"),
-                        Patch(color="#4a6fa5", label="Final state"),
-                        Patch(color="#e6e6e6", label="Final from start"),
+    fig.legend(handles=[Patch(color="#d9a066", label="Unfavored"),
+                        Patch(color="#4a6fa5", label="Favored"),
+                        Patch(color="#e6e6e6", label="Favored from start"),
                         Patch(color="#000000", label="Never switched"),
                         Patch(color="#d62728", label="Switched back"),
                         Patch(color="#e377c2", label="Unclear")],
@@ -93,7 +94,7 @@ def main():
     h = align(s["height"] * 1e9, shifts)[win]
     assert np.isfinite(r).all() and np.isfinite(h).all()
 
-    k, agree, cls, final = classify(r)
+    k, agree, cls, favored = classify(r)
     vmap = np.where(cls == 1, v[np.minimum(k, n - 1)], np.nan)
     area = [np.mean(cls == c) for c in range(5)]
     print("area: already %.3f switched %.3f never %.3f unclear %.3f opposite %.3f" % tuple(area))
@@ -122,28 +123,28 @@ def main():
             print(f"  {sig} {ag}: {np.mean(c2 == 1):.3f}  {np.median(v[k2[c2 == 1]]):.1f} V  "
                   f"{np.mean(dv <= 0.5):.2f}")
     print("Bias-dependent background: signed response in areas that never change state")
-    for c, name in ((0, "final from start"), (2, "never switched")):
+    for c, name in ((0, "favored from start"), (2, "never switched")):
         mean = r[:, cls == c].mean(1)
         slope, icpt = np.polyfit(v, mean, 1)
         print(f"  {name}: first {mean[0]:.2f} last {mean[-1]:.2f} pm, slope {slope:.3f} pm/V")
 
     px = m.pixel_m[0] * 1e6
-    maps_figure(h[0], h[-1], final, vmap, cls, (h.shape[1] * px, h.shape[2] * px))
+    maps_figure(h[0], h[-1], favored, vmap, cls, (h.shape[1] * px, h.shape[2] * px))
     np.savez_compressed(PROCESSED / "HH_switching.npz", k=k, vmap=vmap, cls=cls, agree=agree,
                         shifts=shifts, rows=[win[1].start, win[1].stop], cols=[win[2].start, win[2].stop])
 
     ls.apply(12)
-    fig, ax = plt.subplots(1, 3, figsize=(12.5, 3.8), layout="constrained")
-    frac = final.mean((1, 2))
-    ax[0].plot(m.frame, v, "-o", color=ls.C1)
+    fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.2), layout="constrained")
+    frac = favored.mean((1, 2))
+    ax[0].plot(m.frame, v, "-s", ms=5, color=ls.K)
     ax[0].set(xlabel="Frame", ylabel="Tip bias (V)")
-    ax[1].plot(m.frame, frac, "-o", color=ls.C1)
-    ax[1].set(xlabel="Frame", ylabel="Area in final state")
+    ax[1].plot(m.frame, frac, "-s", ms=5, color=ls.K)
+    ax[1].set(xlabel="Frame", ylabel="Favored area fraction")
     up = ~not_new
     up[0] = False
-    ax[2].plot(m.frame[1:], 100 * newly[1:], "-", color=ls.G)
-    ax[2].plot(m.frame[up], 100 * newly[up], "o", color=ls.C1, label="new maximum bias")
-    ax[2].plot(m.frame[not_new], 100 * newly[not_new], "s", color=ls.C3, mfc="none",
+    ax[2].plot(m.frame[1:], 100 * newly[1:], "-", color=ls.GREY)
+    ax[2].plot(m.frame[up], 100 * newly[up], "s", ms=6, color=ls.K, label="new maximum bias")
+    ax[2].plot(m.frame[not_new], 100 * newly[not_new], "o", ms=6, color=ls.R,
                label="not above earlier maximum")
     ax[2].legend(loc="upper right")
     ax[2].set(xlabel="Frame", ylabel="Newly switched area (%)")
