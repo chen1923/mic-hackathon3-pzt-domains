@@ -26,10 +26,30 @@ Scripts: `src/register.py`, `src/switching.py`. Figures: `hh_switching_map.png`,
 
 **Areas.** "Favored" is the polarization sign that grows under positive tip bias, "unfavored" the opposite; whether favored means up or down is not established. Favored from the first frame 66.1%, switched 22.6%, never switched up to 11.5 V 8.6%, switched in the opposite direction 0.9%, unclear 1.8%. The switching bias has median 5.5 V and 10th to 90th percentile 3.5 to 9.0 V.
 
-**Where.** In the large central grain the front moves from left to right along the twin stripes, and the areas left unswitched lie next to the grain boundary on its right side. This is a visual observation; the statistics are step 2. The opposite switching is also concentrated at that boundary, where narrow favored stripes disappear.
+**Where.** In the large central grain the front moves broadly from left to right, and the areas left unswitched lie next to the grain boundary on its right side. This is a visual observation; the next two sections test it. The opposite switching is also concentrated at that boundary, where narrow favored stripes disappear.
 
 **Switching is not set by bias alone.** 37% of the switched area switches in frames whose bias does not exceed the earlier maximum, and 25% at a strictly lower bias. Switching therefore also depends on time or on the number of scans; these data cannot separate the two. The map gives the bias at which a pixel switched in this bias history, not a material constant.
 
 **Checks.** With smoothing 0 to 2 pixels and agreement 0.85 to 0.95, the switched area is 20 to 24%, the median stays 5.5 V, and at least 93% of shared pixels stay within 0.5 V. In areas that never change state, the response changes by -0.33 pm/V (favored) and -0.04 pm/V (unfavored) and does not cross zero, so the phase reversal problem of CC and DD does not affect this map.
 
 **Topography, first and last frame** (top row of `hh_switching_map.png`). Grain boundaries stay in place. The central grain rises by more than 30 nm at its upper right, next to the boundary, while the neighbouring grain there drops. Each scan line was flattened (first order) when recorded, so the step across the boundary is reliable but the absolute change on each side is not.
+
+## 2026-12-14: HH grain boundaries
+
+Script: `src/boundaries.py`. Figure: `hh_boundaries_check.png`. Waypoints are read by eye from topography, then a least-cost path follows the edge.
+
+**Classes.** Lines 1-7 are clear boundaries. Lines 8 and 10 are probable boundaries with insufficient evidence: the course of 8 is uncertain, and only 0.24 um of 10 is in view. Lines 9, 11 and 12 are more likely edges of twin regions inside a grain. Without line 9, lines 4, 5 and 6 meet at 127, 119 and 114 deg, as expected for a triple junction; line 9 is also nearly parallel to nearby twins. The upper edge of 12 and the lower edge of 11 run parallel to the surrounding stripes; the evidence for 11 is weaker. EBSD would be needed to settle this.
+
+## 2026-12-14: HH switching and microstructure
+
+Script: `src/microstructure_stats.py`. Figure: `hh_microstructure_stats.png`. Only pixels that start unfavored are used (31% of the image). The 27% of them that never switched are kept as "above 11.5 V" and plotted at 12 V.
+
+**Switching is growth from existing domains.** 98.9% of the newly switched area is connected to area that was already favored one frame earlier; the same patches placed at random in the unswitched area give 15%. 96% of newly switched pixels lie within 0.1 um of favored area, against 31% for random unswitched pixels. Nuclei that form and merge within one frame, or lie below the surface, cannot be excluded.
+
+**Distance to the first-frame wall.** Switching bias rises with distance from the domain walls of the first frame: rank correlation +0.46 (1 um block interval +0.32 to +0.58). The sign is the same in the central (+0.55), bottom (+0.51) and right (+0.20, weak, interval reaches 0) grains. This is expected for growth and is not an independent result.
+
+**No demonstrated grain boundary effect.** Rank correlation with distance to lines 1-7 is -0.26, but randomly displaced lines give -0.41 to +0.44 (p = 0.26). The sign differs between grains (central -0.52, right +0.15, bottom +0.32) and changes to +0.18 if lines 9, 11 and 12 are counted. With few grains in view, this does not show that boundaries have no effect.
+
+**Front direction is not settled.** In the central grain the share of front motion within 30 deg of the stripes goes from 0.31 to 0.45 as the smoothing goes from 2 to 8 pixels (random 0.33). In the right grain it is 0.11 to 0.15, so there the front moves mainly across the stripes, but this rests on one or two stripes. The earlier visual statement that the front runs along the stripes is withdrawn.
+
+**Height.** Relative to unswitched neighbours in the same grain, the height step per frame rises around the switching frame by 0.32 +- 0.10 nm (central), 0.17 +- 0.03 nm (right) and 0.27 +- 0.08 nm (bottom), between three frames before and one frame after. It is positive in 29 of 34, 28 of 32 and 16 of 19 frames. A pure 180 deg reversal changes no spontaneous strain, so this suggests that part of the switching is ferroelastic (non-180 deg). Scan-line flattening, bias-dependent tip force and slow relaxation could also contribute.

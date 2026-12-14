@@ -11,7 +11,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 from skimage.registration import phase_cross_correlation
 
-import linestyle as ls
+import originstyle as ls
 from load import ROOT, load
 
 FIG = ROOT / "figures"
@@ -108,13 +108,17 @@ def main():
     for ax, (t, (s, m)), lab in zip(axes, data.items(), "abc"):
         r, v = signed_response(s, m, t).mean((1, 2)) * 1e12, m.bias_V.values
         if t == "HH":
-            ax.plot(v, r, "-o", color=ls.SERIES[0])
+            new = v > np.r_[-np.inf, np.maximum.accumulate(v)[:-1]]
+            ax.plot(v, r, "-", color=ls.GREY, lw=1.0)
+            ax.plot(v[new], r[new], "s", ms=6, color=ls.K, label="new maximum bias")
+            ax.plot(v[~new], r[~new], "o", ms=6, color=ls.R, label="not above earlier maximum")
+            ax.legend(loc="lower left")
         else:
             k, n = int(np.argmax(v)), int(np.argmin(v))
-            for seg, c, name in ((slice(0, k + 1), ls.SERIES[0], "1. up"),
-                                 (slice(k, n + 1), ls.SERIES[1], "2. down"),
-                                 (slice(n, None), ls.SERIES[2], "3. back up")):
-                ax.plot(v[seg], r[seg], "-o", color=c, label=name)
+            for seg, c, mk, name in ((slice(0, k + 1), ls.SERIES[0], "s", "1. up"),
+                                 (slice(k, n + 1), ls.SERIES[1], "o", "2. down"),
+                                 (slice(n, None), ls.SERIES[2], "^", "3. back up")):
+                ax.plot(v[seg], r[seg], "-" + mk, ms=5, color=c, label=name)
             ax.legend(loc="upper right")
             ax.set_ylim(top=1.2 * ax.get_ylim()[1])
         ax.axhline(0, **ls.REF)
