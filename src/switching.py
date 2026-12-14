@@ -1,0 +1,147 @@
+"""Switching bias map of series HH.
+
+State of a pixel = sign of the smoothed signed response. For each pixel the single
+step "initial state before frame k, final state from frame k on" that disagrees with
+the fewest frames gives the switching frame k. k = 0 means already in the final state
+at the start; k = N means never switched. Agreement = fraction of frames that fit.
+"""
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
+from scipy.ndimage import gaussian_filter
+
+import linestyle as ls
+from load import PROCESSED, ROOT, load
+from quicklook import signed_response
+from register import align, common_window, drift_shifts
+
+FIG = ROOT / "figures"
+SIGMA, AGREE = 1.0, 0.9   # smoothing (pixels), minimum agreement
+
+
+def fit_single_step(final):
+    """final: bool (frames, ny, nx). Return (k, agreement, reverse_agreement)."""
+    n = len(final)
+    ones = np.concatenate([np.zeros((1,) + final.shape[1:], int), np.cumsum(final, 0)])
+    k = np.arange(n + 1)[:, None, None]
+    wrong = ones + (n - k) - (ones[-1] - ones)     # 1s before k plus 0s from k on
+    reverse = n - wrong                            # same step in the opposite sense
+    return wrong.argmin(0), 1 - wrong.min(0) / n, 1 - reverse.min(0) / n
+
+
+def classify(r, sigma=SIGMA, agree=AGREE):
+    """0 = already final, 1 = switched, 2 = never switched, 3 = unclear,
+    4 = switched in the opposite direction (final to initial state)."""
+    final = np.stack([gaussian_filter(x, sigma) if sigma else x for x in r]) < 0
+    k, a, rev = fit_single_step(final)
+    cls = np.where(k == 0, 0, np.where(k == len(r), 2, 1))
+    cls[a < agree] = 3
+    cls[(rev > a) & (rev >= agree)] = 4
+    return k, a, cls, final
+
+
+def maps_figure(height, final, vmap, cls, size):
+    plt.rcParams.update({"font.family": "Arial", "font.size": 13})
+    fig, ax = plt.subplots(1, 4, figsize=(17, 5), layout="constrained")
+    ext = [0, size[1], 0, size[0]]
+    kw = dict(origin="lower", extent=ext, interpolation="nearest")
+    lo, hi = np.percentile(height, [1, 99])
+    ax[0].imshow(height, cmap="gray", vmin=lo, vmax=hi, **kw)
+    two = ListedColormap(["#d9a066", "#4a6fa5"])
+    ax[1].imshow(final[0], cmap=two, vmin=0, vmax=1, **kw)
+    ax[2].imshow(final[-1], cmap=two, vmin=0, vmax=1, **kw)
+    ax[3].imshow(np.where(cls == 0, 0, np.where(cls == 2, 1, np.where(cls == 3, 2, np.where(cls == 4, 3, np.nan)))),
+                 cmap=ListedColormap(["#e6e6e6", "#000000", "#e377c2", "#d62728"]), vmin=0, vmax=3, **kw)
+    im = ax[3].imshow(np.where(cls == 1, vmap, np.nan), cmap="viridis", **kw)
+    for a, t in zip(ax, ["Topography", "First frame", "Last frame", "Switching bias"]):
+        a.set(title=t, xlabel="x (µm)")
+    ax[0].set_ylabel("y (µm)")
+    fig.colorbar(im, ax=ax[3], label="Tip bias (V)")
+    fig.legend(handles=[Patch(color="#d9a066", label="Initial state"),
+                        Patch(color="#4a6fa5", label="Final state"),
+                        Patch(color="#e6e6e6", label="Final from start"),
+                        Patch(color="#000000", label="Never switched"),
+                        Patch(color="#d62728", label="Switched back"),
+                        Patch(color="#e377c2", label="Unclear")],
+               loc="outside lower center", ncol=6, frameon=False)
+    fig.savefig(FIG / "hh_switching_map.png", dpi=200)
+    plt.close(fig)
+
+
+def main():
+    s, m = load("HH")
+    v, n = m.bias_V.values, len(m)
+    shifts, check = drift_shifts(s["height"])
+    win = (slice(None),) + common_window(shifts)
+    print("window", win[1:], "| chained vs 5-frame drift, max disagreement (px):", check.max(0).round(2))
+    r = align(signed_response(s, m, "HH") * 1e12, shifts)[win]
+    h = align(s["height"] * 1e9, shifts)[win]
+    assert np.isfinite(r).all() and np.isfinite(h).all()
+
+    k, agree, cls, final = classify(r)
+    vmap = np.where(cls == 1, v[np.minimum(k, n - 1)], np.nan)
+    area = [np.mean(cls == c) for c in range(5)]
+    print("area: already %.3f switched %.3f never %.3f unclear %.3f opposite %.3f" % tuple(area))
+    sw = cls == 1
+    q = np.percentile(vmap[sw], [10, 25, 50, 75, 90])
+    print("switching bias percentiles 10/25/50/75/90:", q)
+    prev_max = np.r_[-np.inf, np.maximum.accumulate(v)[:-1]]
+    not_new = v <= prev_max
+    share = not_new[k[sw]].mean()
+    print(f"switched in frames not exceeding the earlier maximum bias: {share:.2f} "
+          f"of switched area, in {not_new[1:].sum()} of {n - 1} frames")
+    lower = v < prev_max
+    lower[0] = False
+    print(f"  of which at a strictly lower bias: {lower[k[sw]].mean():.2f} in {lower.sum()} frames")
+    newly = np.array([np.mean(sw & (k == i)) for i in range(n)])
+    for i in range(1, n):
+        print(f"  #{i:2d} {v[i]:5.1f} V new {newly[i] * 100:5.2f}% {'(not above earlier max)' if not_new[i] else ''}")
+
+    print("Robustness (smoothing px, agreement): switched area, median bias, "
+          "pixels within 0.5 V of the reference")
+    for sig in (0, 1, 2):
+        for ag in (0.85, 0.9, 0.95):
+            k2, _, c2, _ = classify(r, sig, ag)
+            both = sw & (c2 == 1)
+            dv = np.abs(v[k2[both]] - v[k[both]])
+            print(f"  {sig} {ag}: {np.mean(c2 == 1):.3f}  {np.median(v[k2[c2 == 1]]):.1f} V  "
+                  f"{np.mean(dv <= 0.5):.2f}")
+    print("Bias-dependent background: signed response in areas that never change state")
+    for c, name in ((0, "final from start"), (2, "never switched")):
+        mean = r[:, cls == c].mean(1)
+        slope, icpt = np.polyfit(v, mean, 1)
+        print(f"  {name}: first {mean[0]:.2f} last {mean[-1]:.2f} pm, slope {slope:.3f} pm/V")
+
+    px = m.pixel_m[0] * 1e6
+    maps_figure(h[0], final, vmap, cls, (h.shape[1] * px, h.shape[2] * px))
+    np.savez_compressed(PROCESSED / "HH_switching.npz", k=k, vmap=vmap, cls=cls, agree=agree,
+                        shifts=shifts, rows=[win[1].start, win[1].stop], cols=[win[2].start, win[2].stop])
+
+    ls.apply(12)
+    fig, ax = plt.subplots(1, 3, figsize=(12.5, 3.8), layout="constrained")
+    frac = final.mean((1, 2))
+    ax[0].plot(m.frame, v, "-o", color=ls.C1)
+    ax[0].set(xlabel="Frame", ylabel="Tip bias (V)")
+    ax[1].plot(m.frame, frac, "-o", color=ls.C1)
+    ax[1].set(xlabel="Frame", ylabel="Area in final state")
+    up = ~not_new
+    up[0] = False
+    ax[2].plot(m.frame[1:], 100 * newly[1:], "-", color=ls.G)
+    ax[2].plot(m.frame[up], 100 * newly[up], "o", color=ls.C1, label="new maximum bias")
+    ax[2].plot(m.frame[not_new], 100 * newly[not_new], "s", color=ls.C3, mfc="none",
+               label="not above earlier maximum")
+    ax[2].legend(loc="upper right")
+    ax[2].set(xlabel="Frame", ylabel="Newly switched area (%)")
+    for a, t in zip(ax, "abc"):
+        lo, hi = a.get_ylim()
+        a.set_ylim(lo, hi + 0.2 * (hi - lo))
+        ls.label(a, f"({t})")
+    fig.savefig(FIG / "hh_switching_curves.png", dpi=200)
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()
