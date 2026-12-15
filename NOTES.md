@@ -90,3 +90,13 @@ Code: `solver/tdgl.c` (own C solver, explicit Euler, five-point Laplacian), `sol
 | straight distance (measured area per frame) | +0.38 | +0.45 |
 
 **Failures.** (1) HH frames 20-38: the model switches every grain completely (area to 1.00), the measurement levels off at 0.90; the unswitched area next to boundary 2 is not reproduced. (2) CC: with the HH parameters the model is too slow (favored 0.24 at 5 V against 0.53 measured), so beta or the pinning does not carry over between the two measurements. (3) In CC much of the switched area at the top grows in from outside the image, which the model cannot know. The model does keep the CC lower-left grain unswitched with boundaries (0.00) and lets it start to switch without them (0.03 to 0.07).
+
+## 2026-12-14: TDGL model, fit on all HH frames (option A)
+
+Run on OSC cardinal (job 17966355, 12 min, 96 cores); figures drawn locally from the saved results (`model.py --fit all --plot-only`). Figures: `model_maps_all.png`, `model_curves_all.png`. Question: can pinning alone make switching stop at about 90%? Fit on the HH area of all frames, wider grid (beta 0.005-0.04 per V, sigma 0.2-1.2, ell 20-160 nm).
+
+**Answer: no.** Best fits: with boundaries beta 0.015, sigma 1.0, ell 40 nm; without 0.0075, 0.6, 20 nm. Both still reach 0.985 favored at frame 38 against 0.903 measured (area rms 0.033 and 0.025 over the fitted frames). Per grain at the last frame, measured vs model with boundaries: central 0.92 vs 0.91, bottom 1.00 vs 1.00, right 0.69 vs 1.00. The misfit is one grain: the right grain stops switching while the bias keeps rising, and pinning with the same parameters everywhere cannot do that.
+
+**Pixel tests get worse.** Rank correlation of switching frame: HH +0.21 with and without boundaries (first version +0.29 / +0.17); CC +0.31 with, +0.28 without. The unswitched area appears in the wrong place (lower part of the central grain instead of the right grain).
+
+**Kept.** The model switches 28% of its switched area at a bias not above the earlier maximum (measured 37%) without any term added for it: finite wall velocity in the pinning landscape is enough. New area is always connected to old area (1.000), as measured. The CC lower-left grain stays unswitched only with boundaries.

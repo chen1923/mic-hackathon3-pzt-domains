@@ -10,12 +10,15 @@ above the coercive field and the first frame was not kept; see NOTES.md.) Fixed:
 
 Fitted on HH frames 1-19, area only: beta, sigma, ell, separately with and without boundaries.
 Parameter sets that keep less than 95% of the measured first frame are excluded.
+Option --fit all: fit the area of all HH frames, on a wider grid (outputs with suffix _all); then
+only the pixel maps and CC remain as tests.
 Tested on what the fit did not use: HH frames 20-38, which pixels switch and when, and CC frames 0-10
 with the same parameters in physical units.
 Baselines: pixels switch in order of distance to the favored area of the first frame (straight-line,
 or within the same grain), with the number per frame taken from the measured area curve.
 """
 import itertools
+import os
 from concurrent.futures import ThreadPoolExecutor
 
 import matplotlib
@@ -34,11 +37,15 @@ from switching import fit_single_step
 from tdgl_run import run
 
 XI_NM, T, DT = 29.4, 50.0, 0.04
-FIT = slice(1, 20)
-BETAS = [0.01, 0.015, 0.02, 0.03, 0.04, 0.06]
-SIGMAS = [0.2, 0.4, 0.6, 0.8]
 KEEP = 0.95
-ELLS_NM = [20, 60, 120]
+MODES = {   # frames used in the fit, grid of beta (1/V), sigma, ell (nm), output suffix
+    "first": dict(fit=slice(1, 20), betas=[0.01, 0.015, 0.02, 0.03, 0.04, 0.06], sigmas=[0.2, 0.4, 0.6, 0.8],
+                  ells=[20, 60, 120], suffix=""),
+    "all": dict(fit=slice(1, None), betas=[0.005, 0.0075, 0.01, 0.015, 0.02, 0.03, 0.04],
+                sigmas=[0.2, 0.4, 0.6, 0.8, 1.0, 1.2], ells=[20, 40, 80, 160], suffix="_all"),
+}
+MODE = MODES["first"]
+WORKERS = int(os.environ.get("SLURM_CPUS_PER_TASK", 16))
 SEEDS = range(5)
 
 
@@ -125,11 +132,12 @@ def baseline_frames(c, within_grain):
 
 
 def fit(c, boundaries):
-    grid = list(itertools.product(BETAS, SIGMAS, ELLS_NM))
-    with ThreadPoolExecutor(16) as ex:
+    grid = list(itertools.product(MODE["betas"], MODE["sigmas"], MODE["ells"]))
+    fit_ = MODE["fit"]
+    with ThreadPoolExecutor(WORKERS) as ex:
         sims = list(ex.map(lambda q: c.simulate(*q, seed=0, boundaries=boundaries), grid))
     kept = np.array([c.kept(s) for s in sims])
-    loss = np.array([np.sqrt(np.mean((c.area(s)[FIT] - c.meas[FIT]) ** 2)) for s in sims])
+    loss = np.array([np.sqrt(np.mean((c.area(s)[fit_] - c.meas[fit_]) ** 2)) for s in sims])
     print(f"  first frame kept: {np.mean(kept >= KEEP):.2f} of the parameter sets")
     loss[kept < KEEP] = np.inf
     best = int(np.argmin(loss))
@@ -142,7 +150,7 @@ def fit(c, boundaries):
 
 def evaluate(c, params, boundaries, label_):
     n = len(c.bias)
-    with ThreadPoolExecutor(len(SEEDS)) as ex:
+    with ThreadPoolExecutor(min(WORKERS, len(SEEDS))) as ex:
         sims = list(ex.map(lambda s: c.simulate(*params, seed=s, boundaries=boundaries), SEEDS))
     areas = np.array([c.area(s) for s in sims])
     rows = []
@@ -150,11 +158,12 @@ def evaluate(c, params, boundaries, label_):
         km = switching_frame(s, n)
         bal, rho = pixel_scores(c, km)
         assert c.kept(s) > 0.9, c.kept(s)
-        test = slice(20, n) if n > 20 else slice(1, n)
+        test = slice(20, n) if (n > 20 and MODE["suffix"] == "") else slice(1, n)
         rms = np.sqrt(np.mean((c.area(s)[test] - c.meas[test]) ** 2))
         rows.append((rms, bal, rho))
     rows = np.array(rows)
-    print(f"  {label_:24s} area rms (test frames) {rows[:, 0].mean():.3f}   balanced accuracy {rows[:, 1].mean():.3f} "
+    what = "fitted frames" if (c.tag == "HH" and MODE["suffix"]) else "test frames"
+    print(f"  {label_:24s} area rms ({what}) {rows[:, 0].mean():.3f}   balanced accuracy {rows[:, 1].mean():.3f} "
           f"(seeds {rows[:, 1].min():.3f}-{rows[:, 1].max():.3f})   rank corr. of frame {rows[:, 2].mean():+.3f} "
           f"({rows[:, 2].min():+.3f} to {rows[:, 2].max():+.3f})")
     return sims, areas, rows
@@ -208,7 +217,7 @@ def maps(cases, results):
                         Patch(color="#000000", label="Not switched"),
                         Patch(color="#d62728", label="Grain boundary")],
                loc="outside lower center", ncol=3, frameon=False)
-    fig.savefig(ROOT / "figures" / "model_maps.png", dpi=150)
+    fig.savefig(ROOT / "figures" / f"model_maps{MODE['suffix']}.png", dpi=150)
     plt.close(fig)
 
 
@@ -222,7 +231,7 @@ def curves(cases, results):
             ar = results[c.tag][b][1]
             a.plot(f, ar.mean(0), "--" if j == 2 else "-", marker=ls.MARKERS[j], color=ls.SERIES[j],
                    mfc="w" if j == 2 else ls.SERIES[j], label=f"TDGL, {name}")
-        if c.tag == "HH":
+        if c.tag == "HH" and not MODE["suffix"]:
             a.axvline(19.5, **ls.REF)
         a.set(xlabel="Frame", ylabel="Favored area fraction")
         lo, hi = a.get_ylim()
@@ -230,7 +239,7 @@ def curves(cases, results):
         a.legend(loc="upper left", ncol=1)
     for a, t in zip(ax, ("(a) HH", "(b) CC")):
         ls.label(a, t, x=0.75)
-    fig.savefig(ROOT / "figures" / "model_curves.png", dpi=200)
+    fig.savefig(ROOT / "figures" / f"model_curves{MODE['suffix']}.png", dpi=200)
     plt.close(fig)
 
 
@@ -239,8 +248,8 @@ def main(refit=True):
     print(f"\nkappa HH {hh.kappa:.2f}, CC {cc.kappa:.2f} (xi = {XI_NM} nm); steps per frame {int(round(T / DT))}")
     results = {"HH": {}, "CC": {}}
     params = {}
-    print("\nFit on HH frames 1-19 (area fraction only)")
-    saved = PROCESSED / "model_params.npz"
+    print(f"\nFit on HH frames {MODE['fit'].start}-{MODE['fit'].stop or len(hh.bias)} (area fraction only)")
+    saved = PROCESSED / f"model_params{MODE['suffix']}.npz"
     if refit or not saved.exists():
         for b, on in (("gb", True), ("nogb", False)):
             params[b], _ = fit(hh, on)
@@ -261,13 +270,32 @@ def main(refit=True):
                 results[c.tag]["base"] = k
         for b in ("gb", "nogb"):
             extra_checks(c, results[c.tag][b][0][0], f"TDGL {b}, seed 0")
-    np.savez_compressed(PROCESSED / "model_results.npz", **{f"{t}_{b}": np.array(results[t][b][0][0])
-                                                             for t in results for b in ("gb", "nogb")},
+    saved = {f"{t}_{b}": np.array(results[t][b][0][0]) for t in results for b in ("gb", "nogb")}
+    saved |= {f"{t}_{b}_areas": results[t][b][1] for t in results for b in ("gb", "nogb")}
+    np.savez_compressed(PROCESSED / f"model_results{MODE['suffix']}.npz", **saved,
                         params_gb=params["gb"], params_nogb=params["nogb"])
     maps((hh, cc), results)
     curves((hh, cc), results)
 
 
+def plot_only():
+    """Figures from the saved results (seed 0 maps, area curves of all seeds), without simulating."""
+    z = np.load(PROCESSED / f"model_results{MODE['suffix']}.npz")
+    cases = Case("HH"), Case("CC")
+    results = {c.tag: {b: ([z[f"{c.tag}_{b}"]], z[f"{c.tag}_{b}_areas"], None) for b in ("gb", "nogb")}
+               for c in cases}
+    for c in cases:
+        results[c.tag]["base"] = baseline_frames(c, True)
+    maps(cases, results)
+    curves(cases, results)
+
+
 if __name__ == "__main__":
     import sys
-    main(refit="--reuse" not in sys.argv)
+    if "--fit" in sys.argv:
+        MODE.update(MODES[sys.argv[sys.argv.index("--fit") + 1]])
+    print("fit mode:", MODE)
+    if "--plot-only" in sys.argv:
+        plot_only()
+    else:
+        main(refit="--reuse" not in sys.argv)

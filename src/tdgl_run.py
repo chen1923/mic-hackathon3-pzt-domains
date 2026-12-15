@@ -1,18 +1,27 @@
 """Python side of the C solver solver/tdgl.c: write the input, run it, read the frames."""
 import os
+import platform
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 
 import numpy as np
 
 SOLVER = Path(__file__).resolve().parents[1] / "solver" / "tdgl"
+_LOCK = threading.Lock()      # runs are started from several threads; compile only once
 
 
 def build():
+    with _LOCK:
+        _build()
+
+
+def _build():
     src = SOLVER.with_suffix(".c")
     if not SOLVER.exists() or SOLVER.stat().st_mtime < src.stat().st_mtime:
-        subprocess.run(["cc", "-O3", "-mcpu=native", "-Wall", "-Wextra", "-o", str(SOLVER), str(src), "-lm"],
+        arch = "-mcpu=native" if platform.machine() in ("arm64", "aarch64") else "-march=native"
+        subprocess.run([os.environ.get("CC", "cc"), "-O3", arch, "-Wall", "-Wextra", "-o", str(SOLVER), str(src), "-lm"],
                        check=True)
 
 
