@@ -173,9 +173,9 @@ SCRIPT = [
     ("Time-resolved PFM images", 18,
      "We used the time-resolved piezoresponse force microscopy (PFM) images of series HH. The bias increases from 1 to 11.5 volts, with several decreases in between. "
      "Blue is the polarization favored by the positive bias, and it grows during the experiment."),
-    ("Switching by domain growth", 19,
+    ("Switching by domain growth", 25,
      "For each pixel, we measured the bias at which it switches. About 99 percent of the newly switched area is connected to the favored area of "
-     "the previous frame, compared with 15 percent for random placement. Therefore, switching occurs mainly by the growth of existing domains."),
+     "the previous frame, compared with 15 percent for random placement. The second series, CC, gives a similar result, with 98 percent compared with 33 percent. Therefore, switching occurs mainly by the growth of existing domains."),
     ("Wall velocity and bias history", 14,
      "The wall velocity is not determined by the bias alone. When the same bias is applied again, the walls move about half as fast. "
      "This suggests that weakly pinned wall segments move first."),
@@ -190,8 +190,8 @@ SCRIPT = [
     ("Motion after bias decrease", 18,
      "One difference remains. After the bias is decreased, the measured walls keep moving at about 8 nanometers per frame, but the simulated walls "
      "nearly stop. Thermally activated motion is a likely reason, because it is not included in the model."),
-    ("Data and code", 11,
-     "The field factors are fitted, so orientation measurements are needed to test them. The data and the code are openly available. "
+    ("Data and code", 18,
+     "The field factors are fitted, so orientation measurements are needed to test them. The agreement with series CC is still limited, and the model needs to be improved for this series. The data and the code are openly available. "
      "Thank you for watching."),
 ]
 
@@ -244,7 +244,7 @@ def slides(f):
     picture(made[1], f.states(), 0.6, 1.5, 7.6, "Polarization state in the first and last frame")
     picture(made[1], f.bias(), 8.4, 1.6, 4.4, "Tip bias in each frame")
     picture(made[2], f.switching(["Measured"], 6.0), 0.8, 1.5, 6.8, "Measured switching bias of each pixel")
-    text(made[2], ["Newly switched area", "connected to existing domains:", "*99%* measured", "15% random placement"], 8.2, 2.6, 4.6, 3)
+    text(made[2], ["Newly switched area", "connected to existing domains:", "Series HH: *99%* (random 15%)", "Series CC: *98%* (random 33%)"], 8.2, 2.6, 4.8, 3)
     picture(made[3], f.visits(), 0.8, 1.4, 7.4, "Wall displacement against bias by visit")
     text(made[3], ["Same bias, later visit:", "*about half* the velocity"], 8.8, 3.0, 4.2, 2)
     picture(made[4], f.equation(), 2.6, 1.2, 8.0, "Phase-field equation")
