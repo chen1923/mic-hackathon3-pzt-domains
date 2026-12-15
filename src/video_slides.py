@@ -167,11 +167,11 @@ class Figures:
 
 
 SCRIPT = [
-    ("Grain-dependent ferroelectric domain growth", 12,
+    ("Grain-dependent ferroelectric domain growth", 14,
      "Hello, my name is Zexu Chen, from The Ohio State University. This project is for Challenge 2.1. The question is what controls where "
-     "and when a ferroelectric domain switches in PZT ceramics."),
-    ("Time-resolved PFM images", 15,
-     "We used the time-resolved PFM images of series HH. The bias increases from 1 to 11.5 volts, with several decreases in between. "
+     "and when a ferroelectric domain switches in lead zirconate titanate (PZT) ceramics."),
+    ("Time-resolved PFM images", 18,
+     "We used the time-resolved piezoresponse force microscopy (PFM) images of series HH. The bias increases from 1 to 11.5 volts, with several decreases in between. "
      "Blue is the polarization favored by the positive bias, and it grows during the experiment."),
     ("Switching by domain growth", 19,
      "For each pixel, we measured the bias at which it switches. About 99 percent of the newly switched area is connected to the favored area of "
@@ -283,6 +283,7 @@ def transcript():
         st.paragraph_format.line_spacing = 1.0
     start = 0
     for i, (title, seconds, words) in enumerate(SCRIPT, start=1):
+        title = title.replace("PFM", "piezoresponse force microscopy (PFM)")
         end = start + seconds
         d.add_paragraph(f"Slide {i}. {title} ({start // 60}:{start % 60:02d}–{end // 60}:{end % 60:02d})", style="Heading 1")
         d.add_paragraph(words).alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
