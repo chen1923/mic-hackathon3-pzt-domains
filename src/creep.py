@@ -3,7 +3,7 @@
 Displacement per frame: d_i = (area switched in frame i) / (length of mobile wall before frame i).
 Mobile wall = edges between favored pixels and clear, not yet switched pixels of the same grain (length from
 edge counts times pi/4, the isotropic correction). Switching frames come from the single-step fit, so
-flicker of a pixel between frames does not count as motion. Frame time is constant, so d is a velocity per frame.
+flicker of a pixel between frames does not count as motion. Scan time is constant (about 350 s per frame; 474 s between frames 0 and 1).
 
 1. Same bias, later visit: does d depend on bias alone?
 2. ln d = c - (V0/V)^mu - g H, with H = 0 (bias only) or a history term (displacement so far / log frame).
@@ -191,7 +191,7 @@ def main():
     print(f"   one law in V with a speed prefactor per grain: rms of ln d {best:.2f}")
 
     ls.apply(12)
-    fig, ax = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained")
+    fig, ax = plt.subplots(1, 2, figsize=(8.6, 3.5), layout="constrained")
     f = np.arange(1, n)
     ax[0].plot(f, d, "-s", color=ls.K, label="measured")
     ax[0].plot(f, sim["grn"], "-o", color=ls.R, label="TDGL, per grain")

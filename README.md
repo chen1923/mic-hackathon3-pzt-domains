@@ -30,6 +30,7 @@ data/processed/  processed arrays (.npy)
 notebooks/       analysis notebooks
 src/             source code
 figures/         figures
+summary/         two-page summary (built by src/summary_doc.py)
 reference/       official challenge material
 ```
 
