@@ -53,3 +53,19 @@ Script: `src/microstructure_stats.py`. Figure: `hh_microstructure_stats.png`. On
 **Front direction is not settled.** In the central grain the share of front motion within 30 deg of the stripes goes from 0.31 to 0.45 as the smoothing goes from 2 to 8 pixels (random 0.33). In the right grain it is 0.11 to 0.15, so there the front moves mainly across the stripes, but this rests on one or two stripes. The earlier visual statement that the front runs along the stripes is withdrawn.
 
 **Height.** Relative to unswitched neighbours in the same grain, the height step per frame rises around the switching frame by 0.32 +- 0.10 nm (central), 0.17 +- 0.03 nm (right) and 0.27 +- 0.08 nm (bottom), between three frames before and one frame after. It is positive in 29 of 34, 28 of 32 and 16 of 19 frames. A pure 180 deg reversal changes no spontaneous strain, so this suggests that part of the switching is ferroelastic (non-180 deg). Scan-line flattening, bias-dependent tip force and slow relaxation could also contribute.
+
+## 2026-12-14: CC, frames 0-10 (0 to +5 V), as an independent test
+
+Scripts: `src/boundaries.py` (CC lines), `src/microstructure_stats.py`. Figures: `cc_boundaries_check.png`, `cc_microstructure_stats.png`. CC is another area, measured on another day. Only frames 0-10 are used: there both polarization signs are seen, and areas that never change keep the sign of their response (-11 to -10 pm and +11 to +16 pm). Later frames of the sweep are dominated by the background. In CC the favored sign is positive signed response; it is chosen in both series as the sign whose area grows under positive bias.
+
+**Boundaries.** One triple junction: lines 1 and 2 are clear; line 3 can be followed only about 0.7 um from the junction (likely). Lines 1 and 2 close off the lower-left grain; the rest of the image is one region for the statistics.
+
+**Areas.** Favored from start 20.8%, switched 31.8%, never switched up to 5 V 45.1%, unclear 1.4%, switched back 1.0%.
+
+**Growth is reproduced.** 98.1% of the newly switched area is connected to favored area of the frame before (random placement 32.6%); 92% of newly switched pixels lie within 0.1 um of favored area (random 29%). The switching bias rises with distance from the first-frame walls (rank correlation +0.48, block interval +0.28 to +0.63).
+
+**A grain without favored domains does not switch.** The lower-left grain is 0.6% favored at the start and 98.4% never switched up to 5 V. Over the rest of the first sweep its favored share stays at 1% up to +9 V (2% at +10 V, where the background starts to dominate), while the rest of the image goes from 26% to 89%. This fits switching by growth of existing domains with walls that do not cross the boundary. It is one grain; a higher local switching bias of that grain (for example from its orientation) would also explain it.
+
+**Grain boundaries and front direction.** As in HH, no boundary effect is shown (rank correlation -0.36, displaced lines -0.43 to +0.55, p = 0.22), and the front-to-stripe result depends on the smoothing (0.31 to 0.65 within 30 deg).
+
+**Height.** Relative to unswitched neighbours the height step rises by 0.10 +- 0.02 nm per frame around switching (positive in 6 of 6 frames); smaller than in HH, at lower bias.
