@@ -42,3 +42,7 @@ reference/       official challenge material
 ## Openness
 
 Under the hackathon rules, all code, data and results must be fully open.
+
+## License
+
+The code and results in this repository are released under the MIT License (see `LICENSE`). The material in `reference/` is copied from [KalininGroup/2026_ML_for_Microscopy](https://github.com/KalininGroup/2026_ML_for_Microscopy) and remains under that repository's MIT License. The PFM data (not included) are from Zenodo, DOI [10.5281/zenodo.23320090](https://doi.org/10.5281/zenodo.23320090), under CC BY 4.0.
