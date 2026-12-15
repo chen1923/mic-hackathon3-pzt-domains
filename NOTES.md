@@ -124,3 +124,19 @@ The per-grain model is the first model above the distance baseline, and it puts 
 **Limits.** (1) m depends on the frames used: a fit on frames 1-19 gives m_right 0.23, m_bottom 0.57 (sigma 0.8); the order right < bottom < central is the same. Hold-out rms on frames 20-38: right 0.081 (uniform 0.133), central 0.103 (uniform 0.071). (2) Central grain overshoots: 0.97 from frame 21 against 0.87-0.92 measured; the unswitched patches in the measured central grain are not reproduced. (3) Time effect lost: switched at a bias not above the earlier maximum 0.16 (measured 0.37, uniform 0.51). (4) CC with the HH beta, sigma, ell and m = 1: area 0.43 at 5 V (measured 0.53), rank corr. +0.28 (baseline +0.47); with the no-boundary parameters CC does not switch at all (0.18).
 
 **Check: do the less certain lines isolate the unswitched patches of the central grain? No (no simulation needed).** Lines 8 and 10 do not touch the central grain (it keeps all 95505 pixels); they split the bottom grain (38056 + 6859 px) and the top grain. Lines 9, 11, 12 (twin-region edges): 11 and 12 lie inside the central grain but only cut off two small pieces (2971 and 1164 px) that are favored from the start; all 5621 never-switched central pixels stay in the main piece. The unswitched patches inside the central grain are therefore not explained by any line we drew.
+
+## 2026-12-15: Can machine learning on the first frame predict switching better? (`src/predict_ml.py`)
+
+Question: does frame 0 (before any switching) hold information on where and when a pixel switches beyond what the TDGL model uses? If yes, it would be the place to put measured disorder into a(x). Gradient-boosted trees (xgboost) predict the switching frame of each clear, initially unfavored HH pixel from frame-0 quantities: geometry (distances to the favored area and to a boundary, grain, favored fraction around the pixel), topography (high-passed height, slope, curvature), PFM response, and stripe texture (structure tensor of the favored domains). Spatial block cross-validation, 5 folds; score = rank correlation in each test fold, mean (range). Runs locally in 35 s.
+
+| | 2 um blocks, 0.3 um buffer | 3.3 um blocks, 1 um buffer |
+|---|---|---|
+| distance in grain (no training) | 0.36 | 0.50 |
+| TDGL field per grain (no pixel training) | 0.43 | 0.55 |
+| trees: coordinates only | 0.39 | 0.11 |
+| trees: geometry | 0.52 | 0.50 |
+| trees: geometry + texture | 0.65 | 0.54 |
+| trees: geometry + smooth random fields (3 seeds) | 0.49-0.53 | 0.50-0.53 |
+| trees: all inputs | 0.68 | 0.50 |
+
+**Answer: no robust gain.** With 2 um blocks the coordinates alone beat the distance baseline, so this split lets a model interpolate in space; the high correlations there (up to 0.78 over all pixels together) are not evidence. With the strict split, trees using all frame-0 inputs (0.50) do not beat the TDGL model with per-grain field (0.55, five fitted parameters, no pixel training). Topography and PFM amplitude never add more than the random-field control. Stripe texture adds 0.13 with the lenient split (more than the random fields) but only 0.04 with the strict one, inside the random-field range: a hint, not a result. The correlation over all pixels together mixes the folds' levels (coordinates only: 0.56 over all pixels, 0.11 fold mean), so fold means are the score to quote. Step 2 (a(x) from a measured map) is therefore not justified by these data.
