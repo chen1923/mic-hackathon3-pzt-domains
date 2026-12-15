@@ -140,3 +140,17 @@ Question: does frame 0 (before any switching) hold information on where and when
 | trees: all inputs | 0.68 | 0.50 |
 
 **Answer: no robust gain.** With 2 um blocks the coordinates alone beat the distance baseline, so this split lets a model interpolate in space; the high correlations there (up to 0.78 over all pixels together) are not evidence. With the strict split, trees using all frame-0 inputs (0.50) do not beat the TDGL model with per-grain field (0.55, five fitted parameters, no pixel training). Topography and PFM amplitude never add more than the random-field control. Stripe texture adds 0.13 with the lenient split (more than the random fields) but only 0.04 with the strict one, inside the random-field range: a hint, not a result. The correlation over all pixels together mixes the folds' levels (coordinates only: 0.56 over all pixels, 0.11 fold mean), so fold means are the score to quote. Step 2 (a(x) from a measured map) is therefore not justified by these data.
+
+## Wall displacement per frame: is it a creep law?
+
+Script: `src/creep.py` (3 s, no simulation). Figure: `hh_wall_displacement.png`. Question: does v = v0 exp[-(V0/V)^mu] describe the HH wall motion, and what is mu?
+
+**Method.** Displacement per frame = newly switched area / length of mobile wall before the frame (same grain, clear pixels). Switching frames come from the single-step fit, so flicker does not count. Values are 5 to 20 nm per frame, an average over 27 to 103 um of wall; this is at or below one pixel (19.6 nm), so it is a mean rate, not a resolved front position.
+
+**Bias alone does not set the speed; mu cannot be given.** Over all frames ln d falls with bias (correlation -0.49). A law in bias only does not beat a constant (left-out rms 0.449 for both). Adding the displacement so far lowers it to 0.278, but mu then sits at the lower grid edge (0.1), while log frame as the history term gives 2.8. The exponent depends on how history is written, so none is reported.
+
+**History.** At the same bias, the last visit is at a median 0.53 of the speed of the first (13 bias values, range 0.35 to 1.21; 0.50 to 0.59 with other smoothing and agreement settings). From one frame to the next the speed still follows the bias step (correlation +0.47, about 30% per V). Reading: easy wall segments move first, the remaining ones are held more strongly.
+
+**Walls keep moving below the earlier maximum bias.** Frames 22-31 with bias 0.5 to 1.5 V below the earlier maximum: 7.9 nm per frame (5.9 to 12.5); switching in the opposite direction, used as noise floor, 0.04. TDGL with a field per grain: 3.1, and nearly 0 (0.1 to 0.7) in frames 25, 26, 30. The model has pinning but no thermal activation, so its walls stop when the bias drops. This is where its missing time effect (0.16 against 0.37) comes from. Thermally activated motion is the likely reason, not a proven one: repeated scanning by the tip would look the same.
+
+**Grains: no independent support for m_g.** In frames 1-19 the mean speed is 22.6 (central), 8.9 (bottom), 4.5 (right) nm per frame, the same order as m_g (1, 0.70, 0.36). One law in m_g V fits better than one in V (rms of ln d 0.47 against 0.85), but a separate speed prefactor per grain does at least as well (0.40). Speeds and area curves are also the same data. The test cannot tell a different driving field from a different mobility.
