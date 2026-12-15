@@ -69,3 +69,24 @@ Scripts: `src/boundaries.py` (CC lines), `src/microstructure_stats.py`. Figures:
 **Grain boundaries and front direction.** As in HH, no boundary effect is shown (rank correlation -0.36, displaced lines -0.43 to +0.55, p = 0.22), and the front-to-stripe result depends on the smoothing (0.31 to 0.65 within 30 deg).
 
 **Height.** Relative to unswitched neighbours the height step rises by 0.10 +- 0.02 nm per frame around switching (positive in 6 of 6 frames); smaller than in HH, at lower bias.
+
+## 2026-12-14: TDGL model, first version
+
+Code: `solver/tdgl.c` (own C solver, explicit Euler, five-point Laplacian), `solver/test_tdgl.py`, `src/tdgl_run.py`, `src/model.py`. Figures: `model_maps.png`, `model_curves.png`. Parameters in `data/processed/model_params.npz`.
+
+**Solver checks** (`solver/test_tdgl.py`). Flat wall velocity 97-98% of the continuum result 3 xi L E / sqrt 2 (E = 0.005 to 0.05); a uniform state switches between E = 0.37 and 0.40 (theory 0.385), and at twice the well depth between 0.74 and 0.80 (theory 0.770); a wall stops at a boundary band and the grain behind it stays unswitched.
+
+**Model.** dp/dt = L [alpha a(x) (p - p^3) + kappa lap p + beta V(t)], first measured frame as the start, clear boundaries as 3-pixel bands that cut the gradient coupling. Wall width 29 nm, 50 time units per frame (dwell time per pixel is similar in HH and CC, about 1.3 and 1.1 ms). Fitted on the HH area curve of frames 1-19 only; sets that do not keep 95% of the first frame are excluded.
+
+**Random field rejected.** With a random field h(x) instead of a(x), the best fit had an amplitude (0.5) above the coercive field (0.385): it switched pixels everywhere in the first frame (CC lower-left grain 0.6% favored measured, 30% in the model), and the pixel scores were at chance (balanced accuracy 0.50, rank correlation 0.04). A random field also gives each place a preferred sign, which the growth result does not support.
+
+**Result with well-depth disorder** (best: with boundaries beta 0.01 per V, sigma 0.6, ell 20 nm; without boundaries 0.015, 0.8, 20 nm; ell at the edge of the grid). Rank correlation between model and measured switching frame, mean of 5 disorder seeds (range):
+
+| | HH | CC (same parameters) |
+|---|---|---|
+| TDGL with boundaries | +0.29 (+0.22 to +0.36) | +0.32 (+0.27 to +0.38) |
+| TDGL without boundaries | +0.17 (+0.10 to +0.23) | +0.30 (+0.28 to +0.33) |
+| distance within grain (measured area per frame) | +0.39 | +0.47 |
+| straight distance (measured area per frame) | +0.38 | +0.45 |
+
+**Failures.** (1) HH frames 20-38: the model switches every grain completely (area to 1.00), the measurement levels off at 0.90; the unswitched area next to boundary 2 is not reproduced. (2) CC: with the HH parameters the model is too slow (favored 0.24 at 5 V against 0.53 measured), so beta or the pinning does not carry over between the two measurements. (3) In CC much of the switched area at the top grows in from outside the image, which the model cannot know. The model does keep the CC lower-left grain unswitched with boundaries (0.00) and lets it start to switch without them (0.03 to 0.07).

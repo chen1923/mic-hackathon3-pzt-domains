@@ -112,7 +112,7 @@ def series(tag):
         r, h, bias = r[:CC_FRAMES], h[:CC_FRAMES], bias[:CC_FRAMES]
     # favored = the sign whose area grows under positive bias (in HH negative r)
     sign = 1 if np.mean(r[-1] < 0) > np.mean(r[0] < 0) else -1
-    k, _, cls, _ = classify(sign * r)
+    k, _, cls, favored = classify(sign * r)
     if tag == "HH":
         assert sign == 1 and (k == z["k"]).all() and (cls == z["cls"]).all()
     else:
@@ -126,13 +126,13 @@ def series(tag):
         mean = sign * r[:, cls == c].mean(1)
         print(f"  background check, {name}: mean response {mean.min():+.1f} to {mean.max():+.1f} pm "
               f"(stays on one side of zero: {bool((mean > 0).all() or (mean < 0).all())})")
-    return r, h, k, cls, bias, m.pixel_m[0] * 1e6, lab
+    return r, h, k, cls, bias, m.pixel_m[0] * 1e6, lab, favored
 
 
 def main(tag):
     rng = np.random.default_rng(0)
     print(f"\n======== {tag} ========")
-    r, h, k, cls, bias, px, lab = series(tag)
+    r, h, k, cls, bias, px, lab, _ = series(tag)
     n = len(bias)
     ny, nx = cls.shape
     above = bias.max() + 0.5     # stands for "not switched up to the maximum bias"; only its rank matters

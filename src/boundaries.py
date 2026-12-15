@@ -44,7 +44,7 @@ HH = {
 # CC: one triple junction. The branch to the right is followed only as far as it can be told apart from
 # twin edges; beyond about 0.7 um from the junction it is not traced.
 CC = {
-    1: ("clear", [(0.05, 2.2), (0.5, 1.85), (1.0, 1.4), (1.35, 1.05)]),
+    1: ("clear", [(0.0, 2.22), (0.05, 2.2), (0.5, 1.85), (1.0, 1.4), (1.35, 1.05)]),
     2: ("clear", [(1.35, 1.05), (1.31, 0.5), (1.28, 0.0)]),
     3: ("likely", [(1.35, 1.05), (1.6, 1.22), (1.95, 1.42)]),
 }
