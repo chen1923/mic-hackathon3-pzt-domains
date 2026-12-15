@@ -100,3 +100,25 @@ Run on OSC cardinal (job 17966355, 12 min, 96 cores); figures drawn locally from
 **Pixel tests get worse.** Rank correlation of switching frame: HH +0.21 with and without boundaries (first version +0.29 / +0.17); CC +0.31 with, +0.28 without. The unswitched area appears in the wrong place (lower part of the central grain instead of the right grain).
 
 **Kept.** The model switches 28% of its switched area at a bias not above the earlier maximum (measured 37%) without any term added for it: finite wall velocity in the pinning landscape is enough. New area is always connected to old area (1.000), as measured. The CC lower-left grain stays unswitched only with boundaries.
+
+## 2026-12-15: TDGL with a field factor per grain (B')
+
+Code: `src/model_grain.py`; solver now takes a field factor m(x) (`solver/tdgl.c`, check added to `solver/test_tdgl.py`: a half with m = 0.5 below the coercive field does not switch). Run on cardinal (job 17969802, 28 min, 96 cores; a short SMOKE=1 job checked every code path first). Figures drawn locally: `model_grain_curves.png`, `model_grain_maps.png`.
+
+**Model.** Drive m_g beta V(t): the tip field is normal to the surface and each grain's polar axis has its own tilt, so only a share m_g drives switching (as the Schmid factor in a martensite grain). m_central = 1 sets the scale; the top grain is favored from the start and keeps m = 1; m_right and m_bottom are fitted on the area curve of each grain (pixel-weighted rms), never on the pixel maps. With boundaries the grains do not interact, so one scan over beta gives every grain's curve; a combined run reproduces the scan exactly (difference 0). Same 95% first-frame rule as fit A (whole image). m_g is a fitted quantity: there is no orientation measurement to check it.
+
+**Fit on all frames.** Uniform field (same table, one beta for all grains): sigma 0.2, ell 40 nm, beta 0.0025 per V, weighted rms 0.074 (beta and sigma at the low edge of the grid). Field per grain: sigma 1.2 (top edge of the grid), ell 40 nm, beta 0.025 per V, m_right 0.36, m_bottom 0.70, rms 0.042. Each m is well located for the chosen sigma, ell (rms rises on both sides). No boundaries, m per grain (separate grid of 480 runs): sigma 0.4, ell 20, beta 0.005, m_right 0.7, m_bottom 1.0, rms 0.049.
+
+**Pixel tests (not fitted), HH, 5 seeds.**
+
+| | balanced accuracy | rank corr. of frame | last frame central / right / bottom |
+|---|---|---|---|
+| measured | | | 0.92 / 0.69 / 1.00 |
+| uniform field, boundaries | 0.54 | +0.40 (+0.30 to +0.54) | 0.91 / 0.93 / 1.00 |
+| per grain, boundaries | 0.70 | +0.52 (+0.42 to +0.61) | 0.99 / 0.67 / 0.99 |
+| per grain, no boundaries | 0.65 | +0.50 (+0.42 to +0.59) | 1.00 / 0.79 / 1.00 |
+| distance in grain (measured area per frame) | 0.57 | +0.39 | |
+
+The per-grain model is the first model above the distance baseline, and it puts the unswitched area in the right grain, where it is measured. Boundaries add little once m_g is in (seed ranges overlap).
+
+**Limits.** (1) m depends on the frames used: a fit on frames 1-19 gives m_right 0.23, m_bottom 0.57 (sigma 0.8); the order right < bottom < central is the same. Hold-out rms on frames 20-38: right 0.081 (uniform 0.133), central 0.103 (uniform 0.071). (2) Central grain overshoots: 0.97 from frame 21 against 0.87-0.92 measured; the unswitched patches in the measured central grain are not reproduced. (3) Time effect lost: switched at a bias not above the earlier maximum 0.16 (measured 0.37, uniform 0.51). (4) CC with the HH beta, sigma, ell and m = 1: area 0.43 at 5 V (measured 0.53), rank corr. +0.28 (baseline +0.47); with the no-boundary parameters CC does not switch at all (0.18).

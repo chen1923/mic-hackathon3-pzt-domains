@@ -2,11 +2,12 @@
  *
  * p(x, y) is the out-of-plane polarization scaled to +-1 (+1 = favored, -1 = unfavored).
  *
- *   F = sum over pixels of  alpha a(x) (-p^2/2 + p^4/4) + (kappa/2) |grad p|^2 - (E(t) + h(x)) p
- *   dp/dt = L [ alpha a(x) (p - p^3) + kappa lap p + E(t) + h(x) ]
+ *   F = sum over pixels of  alpha a(x) (-p^2/2 + p^4/4) + (kappa/2) |grad p|^2 - (m(x) E(t) + h(x)) p
+ *   dp/dt = L [ alpha a(x) (p - p^3) + kappa lap p + m(x) E(t) + h(x) ]
  *
  * a(x) > 0 changes the depth of the double well from place to place (disorder without a preferred
- * sign: it pins walls but does not favour either polarization); h(x) is a random field (with a sign).
+ * sign: it pins walls but does not favour either polarization); h(x) is a random field (with a sign);
+ * m(x) is the share of the applied field that drives p at x (e.g. one value per grain, from its orientation).
  *
  * Grid spacing = 1 pixel. Explicit Euler, five-point Laplacian. Grain boundary pixels are
  * not updated and every face that touches one has zero gradient coupling, so a domain wall
@@ -21,6 +22,7 @@
  *   uint8  gb[ny*nx]   1 = grain boundary pixel
  *   double h[ny*nx]    static random field
  *   double a[ny*nx]    local well depth factor (> 0)
+ *   double m[ny*nx]    local field factor
  *   double E[nframes]  uniform field of each frame
  * output.bin: for each frame, the state at the end of the frame:
  *   int8 sign[ny*nx] (1 if p > 0, else 0), and if write_p: float32 p[ny*nx]
@@ -57,12 +59,13 @@ int main(int argc, char **argv)
 
     double *p = xmalloc(n * sizeof(double)), *q = xmalloc(n * sizeof(double));
     double *h = xmalloc(n * sizeof(double)), *E = xmalloc(nframes * sizeof(double));
-    double *aw = xmalloc(n * sizeof(double));
+    double *aw = xmalloc(n * sizeof(double)), *mf = xmalloc(n * sizeof(double));
     uint8_t *gb = xmalloc(n);
     xread(p, sizeof(double), n, fi, "p0");
     xread(gb, 1, n, fi, "gb");
     xread(h, sizeof(double), n, fi, "h");
     xread(aw, sizeof(double), n, fi, "a");
+    xread(mf, sizeof(double), n, fi, "m");
     xread(E, sizeof(double), nframes, fi, "E");
     fclose(fi);
 
@@ -110,7 +113,7 @@ int main(int argc, char **argv)
                     const double pw = (x > 0) ? p[i - 1] : pi;
                     const double lap = wn[i] * (pn[x] - pi) + ws[i] * (ps[x] - pi)
                                      + we[i] * (pe - pi) + ww[i] * (pw - pi);
-                    const double force = alpha * aw[i] * (pi - pi * pi * pi) + kappa * lap + e + h[i];
+                    const double force = alpha * aw[i] * (pi - pi * pi * pi) + kappa * lap + mf[i] * e + h[i];
                     q[i] = gb[i] ? pi : pi + a * force;
                 }
             }

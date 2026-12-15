@@ -25,8 +25,8 @@ def _build():
                        check=True)
 
 
-def run(p0, gb, h, E, steps, dt=0.04, alpha=1.0, kappa=2.25, L=1.0, write_p=False, a=None):
-    """a: local well depth factor (default 1). Return sign (frames, ny, nx) bool, and p (frames, ny, nx) float32 if write_p."""
+def run(p0, gb, h, E, steps, dt=0.04, alpha=1.0, kappa=2.25, L=1.0, write_p=False, a=None, m=None):
+    """a: local well depth factor, m: local field factor (both default 1). Return sign (frames, ny, nx) bool, and p (frames, ny, nx) float32 if write_p."""
     build()
     ny, nx = p0.shape
     nf = len(E)
@@ -39,6 +39,7 @@ def run(p0, gb, h, E, steps, dt=0.04, alpha=1.0, kappa=2.25, L=1.0, write_p=Fals
             f.write(np.ascontiguousarray(gb, "u1").tobytes())
             f.write(np.ascontiguousarray(h, "<f8").tobytes())
             f.write(np.ascontiguousarray(np.ones(p0.shape) if a is None else a, "<f8").tobytes())
+            f.write(np.ascontiguousarray(np.ones(p0.shape) if m is None else m, "<f8").tobytes())
             f.write(np.ascontiguousarray(E, "<f8").tobytes())
         subprocess.run([str(SOLVER), fin, fout], check=True)
         raw = np.fromfile(fout, np.uint8)

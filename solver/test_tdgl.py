@@ -68,9 +68,24 @@ def test_well_depth():
         assert bool(s[-1].all()) == flips
 
 
+def test_field_factor():
+    """m = 0.5 halves the field: at E = 0.74 the m = 1 half switches (0.74 > E_c = 0.385),
+    the m = 0.5 half does not (0.37 < E_c). A boundary keeps the halves apart."""
+    p0, z = -np.ones((8, 16)), np.zeros((8, 16))
+    gb = np.zeros((8, 16), np.uint8)
+    gb[:, 7:9] = 1
+    m = np.ones((8, 16))
+    m[:, 9:] = 0.5
+    s = run(p0, gb, z, [0.74], 20000, DT, kappa=KAPPA, m=m)
+    left, right = s[-1][:, :7].mean(), s[-1][:, 9:].mean()
+    print(f"field factor: m = 1 half favored {left:.2f}, m = 0.5 half favored {right:.2f}")
+    assert left == 1 and right == 0
+
+
 if __name__ == "__main__":
     test_wall_velocity()
     test_coercive_field()
     test_boundary_blocks_wall()
     test_well_depth()
+    test_field_factor()
     print("all checks passed")
