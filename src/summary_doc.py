@@ -7,6 +7,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -67,116 +68,124 @@ def add(par, text):
 
 
 def document():
+    """Page, font and text style follow the author's response letter (A4, Times New Roman 12, justified)."""
     d = Document()
     s = d.sections[0]
-    s.page_width, s.page_height = Inches(8.5), Inches(11)
-    s.left_margin = s.right_margin = Inches(0.9)
-    s.top_margin = s.bottom_margin = Inches(0.75)
-    for name, size, before, after in (("Normal", 11, 0, 5), ("Title", 17, 0, 3), ("Heading 1", 12.5, 7, 2), ("Caption", 9.5, 2, 6)):
+    s.page_width, s.page_height = Inches(8.27), Inches(11.69)
+    s.left_margin = s.right_margin = s.top_margin = s.bottom_margin = Inches(1)
+    for name, size, before, after in (("Normal", 12, 0, 0), ("Title", 14, 0, 4), ("Heading 1", 12, 6, 0), ("Caption", 11, 0, 6)):
         st = d.styles[name]
-        st.font.name, st.font.size, st.font.color.rgb = "Arial", Pt(size), RGBColor(0, 0, 0)
+        st.font.name, st.font.size, st.font.color.rgb = "Times New Roman", Pt(size), RGBColor(0, 0, 0)
         st.font.bold, st.font.italic = name in ("Title", "Heading 1"), False
         rf = st.element.get_or_add_rPr().get_or_add_rFonts()
         for a in list(rf.attrib):
             if "Theme" in a:
                 del rf.attrib[a]
         for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
-            rf.set(qn(a), "Arial")
+            rf.set(qn(a), "Times New Roman")
         st.paragraph_format.space_before, st.paragraph_format.space_after = Pt(before), Pt(after)
         st.paragraph_format.line_spacing = 1.0
+        st.paragraph_format.alignment = (WD_ALIGN_PARAGRAPH.CENTER if name in ("Title", "Caption")
+                                         else WD_ALIGN_PARAGRAPH.JUSTIFY)
     for b in d.styles["Title"].element.findall(".//" + qn("w:pBdr")):
         b.getparent().remove(b)
 
-    def p(text, style=None):
-        return add(d.add_paragraph(style=style), text)
+    def p(text, style=None, align=None):
+        q = add(d.add_paragraph(style=style), text)
+        if align is not None:
+            q.alignment = align
+        return q
 
-    def picture(path, caption, alt, width=6.6):
+    def picture(path, caption, alt, width):
         q = d.add_paragraph()
-        q.alignment, q.paragraph_format.keep_with_next, q.paragraph_format.space_after = WD_ALIGN_PARAGRAPH.CENTER, True, Pt(0)
-        shape = q.add_run().add_picture(str(path), width=Inches(width))
-        shape._inline.docPr.set("descr", alt)
+        q.alignment, q.paragraph_format.keep_with_next = WD_ALIGN_PARAGRAPH.CENTER, True
+        q.paragraph_format.space_before = Pt(4)
+        q.add_run().add_picture(str(path), width=Inches(width))._inline.docPr.set("descr", alt)
         p(caption, "Caption")
 
-    p("Ferroelectric switching in PZT ceramics: growth at grain-dependent rates, limited by pinning", "Title")
-    p("Microscopy Hackathon 3, challenge 2.1. [[Name]], The Ohio State University. "
-      "Code: github.com/chen1923/mic-hackathon3-pzt-domains. Video: [[link]]")
+    center = WD_ALIGN_PARAGRAPH.CENTER
+    p("Grain-Dependent Domain Growth and Pinning during Ferroelectric Switching in PZT Ceramics", "Title")
+    p("Zexu Chen, The Ohio State University (Microscopy Hackathon 3, Challenge 2.1)", align=center)
 
-    p("Question and answer", "Heading 1")
-    p("What decides where and when a ferroelectric domain switches in a PZT ceramic under an AFM tip? In these PFM series, "
-      "domains switch by growth from domains that already exist. Growth is faster in some grains than in others, and it depends on "
-      "the bias history as well as on the bias. A phase-field model that starts from the first measured image reproduces the "
-      "differences between grains when each grain has its own effective field. It does not reproduce the continued motion after the bias is lowered.")
+    p("Introduction", "Heading 1")
+    p("The purpose of this work is to determine what controls where and when a ferroelectric domain switches in lead zirconate titanate (PZT) ceramics under "
+      "an applied tip bias. Time-resolved piezoresponse force microscopy (PFM) images are used to establish quantitative "
+      "relationships between the bias and the domain wall motion, which are then "
+      "compared with a phase-field model that takes the first measured image as input. The results show that switching "
+      "occurs mainly by the growth of pre-existing domains, and that the growth rate varies from grain to grain and depends on the bias history.")
 
-    p("Measurements", "Heading 1")
-    p("We used series HH (10 µm, 39 frames, 1 to 11.5 V with steps back down) and, as a second area, the first 11 frames of "
-      "series CC (4 µm, 0 to 5 V). Frames were aligned by topography, and each pixel was fitted with one switching step. "
-      "“Favored” is the polarization sign that grows under positive bias.")
-    p("**Switching is growth.** In HH, 98.9% of the newly switched area touches area that was already favored one frame earlier "
-      "(15% if the same patches are placed at random). In CC the share is 98.1% (33% at random). Pixels farther from the initial "
-      "walls switch at higher bias (rank correlation +0.46 in HH, +0.48 in CC).")
-    p("**Bias alone does not set the wall speed.** Walls advance 5 to 20 nm per frame on average (one frame takes about 6 minutes). When the same bias is "
-      "applied again, the last visit gives about half the speed of the first (median ratio 0.53, 13 bias values). "
-      "The likely reason is that weakly pinned wall segments move first. Even so, walls still advance 7.9 nm per frame when the bias is "
-      "below its earlier maximum (frames 22 to 31), against a noise floor of 0.04 nm (Fig. 2). In total, 37% of the switched "
-      "area switches without a new maximum in bias.")
-    p("**Part of the switching may change strain.** Around the frame in which pixels switch, the surface rises by 0.2 to 0.3 nm per frame "
-      "against unswitched neighbors. A pure 180° reversal would not, which suggests a ferroelastic part, "
-      "but line flattening and tip force could also contribute.")
-    picture(FIG1, "**Fig. 1.** Bias at which each pixel of HH switched. The grains discussed in the text are the central grain, "
-            "the grain to its right (*x* > 6 µm, *y* < 5 µm) and the grain below it.",
-            "Maps of switching bias: measured, model with uniform field, model with a field per grain")
+    p("Experimental observations", "Heading 1")
+    p("Two image series are considered. Series HH (10 µm, 39 frames) covers 1 to 11.5 V with several intermediate "
+      "decreases in bias, and the first 11 frames of series CC (4 µm, 0 to 5 V) are used as an independent test. The polarization "
+      "sign that grows under positive bias is referred to as favored. In HH, 98.9% of the newly switched area is connected to the "
+      "favored area of the previous frame, while the same patches placed at random give only 15%. The corresponding values in CC are "
+      "98.1% and 33%. Switching is therefore dominated by domain growth, and the switching bias increases with the distance from the initial domain walls, with a "
+      "rank correlation of +0.46 in HH and +0.48 in CC.")
+    p("The domain wall velocity is not determined by the bias alone. As shown in Figure 2, the walls advance by 5 to 20 nm per frame "
+      "(about 6 min) on average. When the same bias is applied again, the velocity at the last visit is about half of that at the first "
+      "visit (median ratio of 0.53 for 13 bias values), which suggests that weakly pinned wall segments move first. "
+      "However, the walls still advance by 7.9 nm per frame when the bias is below its earlier maximum (frames 22 to 31), "
+      "which is much larger than the noise level of 0.04 nm. In total, 37% of the switched area switches without a new maximum in bias.")
+    picture(FIG1, "Figure 1. Measured and simulated switching bias in series HH.",
+            "Maps of switching bias: measured, model with uniform field, model with a field per grain", 5.6)
 
-    p("Model", "Heading 1")
-    p("We wrote a 2D time-dependent Ginzburg–Landau (TDGL) solver in C, in reduced units: ∂*p*/∂*t* = *a*(**x**)(*p* − *p*³) + *κ*∇²*p* + *m*_{g}*βV*(*t*). "
-      "The inputs are the first measured image, the measured bias sequence and the grain boundaries traced from topography, which walls cannot cross. "
-      "The random well depth *a*(**x**) pins walls. The factor *m*_{g} is the share of the field that drives switching in grain *g*, similar to a "
-      "Schmid factor. We fitted five parameters (*β*, the strength and correlation length of *a*, and *m* for two grains) to the area curves of the grains, never to the pixel maps.")
-    rows = [("HH", "Measured", "Uniform field", "Field per grain"),
-            ("Error of area curves (weighted rms)", "–", "0.074", "0.042"),
-            ("Final favored area, central / right / bottom", "0.92 / 0.69 / 1.00", "0.91 / 0.93 / 1.00", "0.99 / 0.67 / 0.99"),
-            ("Rank correlation, switching frame (not fitted)", "–", "+0.40", "+0.52"),
-            ("Share switched without a new bias maximum", "0.37", "0.51", "0.16")]
-    widths = [2.85, 1.3, 1.25, 1.3]
+    p("Phase-field model", "Heading 1")
+    p("A two-dimensional time-dependent Ginzburg–Landau (TDGL) model is developed and solved with our own C code. In reduced units, "
+      "the polarization *p* evolves according to")
+    p("∂*p*/∂*t* = *a*(**x**)(*p* − *p*³) + *κ*∇²*p* + *m*_{g}*βV*(*t*),", align=center)
+    p("where *V*(*t*) is the measured bias sequence, *β* converts the bias to the field, and *a*(**x**) is a random well depth that pins the "
+      "domain walls. The field factor *m*_{g} describes the share of the field that drives switching in grain *g*, which is similar to "
+      "the Schmid factor. The grain boundaries are traced from the topography, and domain walls cannot cross them. "
+      "Five parameters, i.e., *β*, the amplitude and correlation length of *a*(**x**), and *m*_{g} of two grains, are fitted to the area fraction of "
+      "each grain. The switching sequence of individual pixels is not used in the fitting.")
+
+    p("Results and discussion", "Heading 1")
+    p("The fitted field factors are 1 for the central grain (by definition), 0.70 for the bottom grain, and 0.36 for the right grain. "
+      "As shown in Figure 1 and Table 1, the model with a field factor for each grain reproduces the large unswitched area in the right grain, "
+      "while the model with a uniform field does not. It also gives a better prediction of the switching sequence, with a rank correlation of "
+      "+0.52 compared to +0.39 obtained from the distance to the initial domains alone.")
+    q = p("Table 1. Comparison between the measurement and the simulations for series HH.", "Caption")
+    q.paragraph_format.space_before, q.paragraph_format.space_after, q.paragraph_format.keep_with_next = Pt(4), Pt(1), True
+    rows = [("", "Measured", "Uniform field", "Field per grain"),
+            ("Error of area fraction (weighted rms)", "–", "0.074", "0.042"),
+            ("Final fraction (central / right / bottom)", "0.92 / 0.69 / 1.00", "0.91 / 0.93 / 1.00", "0.99 / 0.67 / 0.99"),
+            ("Rank correlation of switching sequence", "–", "+0.40", "+0.52"),
+            ("Switched without a new bias maximum", "0.37", "0.51", "0.16")]
+    widths = [2.5, 1.25, 1.25, 1.25]
     t = d.add_table(len(rows), 4, style="Table Grid")
     t.autofit = False
+    t.alignment = WD_TABLE_ALIGNMENT.CENTER
     for i, row in enumerate(rows):
-        trp = t.rows[i]._tr.get_or_add_trPr()
-        trp.append(OxmlElement("w:cantSplit"))
+        t.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         for j, v in enumerate(row):
             cell = t.cell(i, j)
             cell.width = t.columns[j].width = Inches(widths[j])
             q = cell.paragraphs[0]
-            q.paragraph_format.space_after = Pt(1)
-            q.paragraph_format.space_before = Pt(1)
-            q.paragraph_format.keep_with_next = True
+            q.paragraph_format.keep_with_next = i < len(rows) - 1
+            q.alignment = center if j else WD_ALIGN_PARAGRAPH.LEFT
             r = q.add_run(v)
-            r.font.size, r.bold = Pt(9.5), i == 0
-            if j:
-                q.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            r.font.size, r.bold = Pt(10), i == 0
     t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
-    q = p("The fitted factors are 1 (central, by definition), 0.70 (bottom) and 0.36 (right). With them the unswitched area appears in the "
-          "right grain, as measured. Distance to the initial domains alone gives +0.39.")
+    q = p("The main difference between the model and the measurement is the motion after the bias is decreased. In frames 22 to 31, the simulated walls "
+          "advance by only 3.1 nm per frame and nearly stop in some frames (Figure 2). Since thermal activation is not considered in the model, "
+          "it is a likely origin of the continued motion in the measurement, although an effect of repeated "
+          "scanning by the tip cannot be excluded.")
     q.paragraph_format.space_before = Pt(6)
-    picture(FIG2, "**Fig. 2.** Mean wall displacement per frame in HH. Left: measurement and model with a field per grain. "
-            "Right: measured values against bias, by visit to that bias.",
-            "Wall displacement per frame against frame number and against bias", width=6.0)
+    picture(FIG2, "Figure 2. Average wall displacement in series HH versus frame (left) and versus bias (right, measured).",
+            "Wall displacement per frame against frame number and against bias", 5.1)
 
-    p("Checks and limits", "Heading 1")
-    p("**The model lacks slow motion.** When the bias drops, its walls nearly stop (3.1 nm per frame on average, below 1 nm in "
-      "three frames), while the measured walls continue. Thermally activated motion is the likely missing part, but repeated "
-      "scanning by the tip could have the same effect. The uniform-field fit "
-      "errs the other way (0.51 in the table).")
-    p("**The grain factor is fitted, not measured.** It may reflect crystal orientation or a different wall mobility. Its values depend on the "
-      "frames used, but their order does not: a fit to frames 1 to 19 gives 0.57 (bottom) and 0.23 (right).")
-    p("**Transfer to CC is partial.** With the HH parameters and *m* = 1 the model gives a favored area of 0.43 at 5 V (0.53 measured), "
-      "and it ranks pixels worse than distance does (+0.28, +0.47).")
-    p("**Two ideas did not hold up.** Machine learning on the first frame gave no robust gain on well-separated test areas "
-      "(0.50, against 0.55 for the model). No creep exponent could be determined, because it depends on how the history is described.")
-    p("Next steps: an orientation map (EBSD) to test the grain factors, and scans at constant bias with different "
-      "waiting times to separate time from scanning.")
-    p("Data: R. Proksch, Zenodo, doi 10.5281/zenodo.23320090 (CC BY 4.0). Code: MIT License.", "Caption")
-    d.core_properties.title = "Ferroelectric switching in PZT ceramics"
-    d.core_properties.author = ""
+    p("Limitations", "Heading 1")
+    p("The field factors are fitted and have not been verified by orientation measurements, so a difference in wall mobility "
+      "among the grains cannot be excluded. The agreement with CC is limited. With the parameters obtained from HH and "
+      "*m*_{g} = 1, the model gives a favored fraction of 0.43 at 5 V compared to the measured value of 0.53, and its rank correlation "
+      "(+0.28) is lower than that of the distance alone (+0.47). Orientation measurements and repeated scans at constant bias would "
+      "help to clarify these points.")
+
+    p("Data and code availability", "Heading 1")
+    p("The data are from R. Proksch (Zenodo, doi 10.5281/zenodo.23320090). The code is available at "
+      "github.com/chen1923/mic-hackathon3-pzt-domains, and the video at [[link]].", align=WD_ALIGN_PARAGRAPH.LEFT)
+    d.core_properties.title = "Grain-Dependent Domain Growth and Pinning during Ferroelectric Switching in PZT Ceramics"
+    d.core_properties.author = "Zexu Chen"
     d.core_properties.comments = ""
     d.save(OUT)
 
