@@ -80,4 +80,4 @@ The data are not tracked in git. `python run.py data` places the files in `data/
 
 ## License
 
-The code and results in this repository are released under the MIT License (see `LICENSE`). The material in `reference/` is copied from [KalininGroup/2026_ML_for_Microscopy](https://github.com/KalininGroup/2026_ML_for_Microscopy) and remains under that repository's MIT License. The PFM data (not included) are from Zenodo, DOI [10.5281/zenodo.23320090](https://doi.org/10.5281/zenodo.23320090), under CC BY 4.0.
+The code and results in this repository are released under the MIT License (see `LICENSE`). The material in `reference/` is copied from [KalininGroup/2026_ML_for_Microscopy](https://github.com/KalininGroup/2026_ML_for_Microscopy) and remains under that repository's MIT License. The PFM data (not included) are from Zenodo, DOI [10.5281/zenodo.23320090](https://doi.org/10.5281/zenodo.23320090), under CC BY 4.0. The Ohio State logo in `video/` is a trademark of The Ohio State University and is not covered by the license.

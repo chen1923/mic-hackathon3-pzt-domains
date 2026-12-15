@@ -29,6 +29,8 @@ from model_grain import disorder
 OUT = ROOT / "video"
 STATE = ListedColormap(["#d9a066", "#4a6fa5"])          # unfavored, favored (as hh_switching_map.png)
 RED = "#d62728"
+ASSETS = OUT / "assets"                                # Ohio State logo (bux.osu.edu) and QR codes
+SCARLET = RGBColor(0xBA, 0x0C, 0x2F)
 
 
 def maps(n, width, height):
@@ -224,11 +226,21 @@ def slides(f):
         q.alignment = 1
         q.runs[0].font.name, q.runs[0].font.size, q.runs[0].font.color.rgb = "Arial", Pt(24), RGBColor(0, 0, 0)
         s.notes_slide.notes_text_frame.text = words
+        first = not made
+        if not first:
+            picture(s, ASSETS / "osu_logo.png", 10.4, 0.42, 2.35, "The Ohio State University")
+        line = s.shapes.add_shape(1, Inches(0.6), Inches(3.3 if first else 1.05), Inches(6.6 if first else 12.15), Inches(0.035))
+        line.fill.solid()
+        line.fill.fore_color.rgb = SCARLET
+        line.line.fill.background()
+        line.shadow.inherit = False
         made.append(s)
 
     s = made[0]
-    s.shapes.title.top = Inches(2.5)
-    text(s, ["Zexu Chen", "The Ohio State University", "Microscopy Hackathon 3, Challenge 2.1"], 0.6, 3.5, 8, 2)
+    s.shapes.title.top, s.shapes.title.width, s.shapes.title.height = Inches(2.4), Inches(7.0), Inches(0.7)
+    picture(s, ASSETS / "osu_logo.png", 0.65, 0.6, 3.9, "The Ohio State University")
+    text(s, ["Zexu Chen", "Microscopy Hackathon 3", "Challenge 2.1"], 0.6, 3.6, 5.6, 2)
+    picture(s, f.switching(["Measured"], 6.0), 7.5, 1.4, 5.6, "Measured switching bias of each pixel")
     picture(made[1], f.states(), 0.6, 1.5, 7.6, "Polarization state in the first and last frame")
     picture(made[1], f.bias(), 8.4, 1.6, 4.4, "Tip bias in each frame")
     picture(made[2], f.switching(["Measured"], 6.0), 0.8, 1.5, 6.8, "Measured switching bias of each pixel")
@@ -244,7 +256,12 @@ def slides(f):
     made[6].shapes.add_movie(str(mp4), Inches(1.65), Inches(1.3), Inches(10.0), Inches(5.625), poster_frame_image=str(poster), mime_type="video/mp4")
     picture(made[7], f.displacement(), 0.8, 1.4, 8.0, "Measured and simulated wall displacement per frame")
     text(made[7], ["Bias below earlier maximum", "(frames 22 to 31):", "*7.9 nm/frame* measured", "3.1 nm/frame model"], 9.2, 2.6, 3.9, 3)
-    text(made[8], ["Data: R. Proksch, Zenodo", "doi 10.5281/zenodo.23320090", "Code: MIT License", "github.com/chen1923/mic-hackathon3-pzt-domains"], 0.6, 2.4, 12, 3)
+    for x, name, label, link in ((0.9, "qr_code", "Code (MIT License)", "github.com/chen1923/ mic-hackathon3-pzt-domains"),
+                                 (5.1, "qr_website", "Personal website", "chen1923.github.io")):
+        picture(made[8], ASSETS / f"{name}.png", x, 1.7, 2.9, f"QR code: {link.replace(' ', '')}")
+        text(made[8], [label], x, 4.75, 3.9, 0.5)
+        text(made[8], link.split(), x, 5.2, 4.1, 0.8, 14)
+    text(made[8], ["Data:", "R. Proksch, Zenodo", "doi 10.5281/zenodo.23320090"], 9.2, 2.2, 3.9, 2)
     prs.core_properties.author, prs.core_properties.title = "Zexu Chen", SCRIPT[0][0]
     prs.save(OUT / "slides.pptx")
 
