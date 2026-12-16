@@ -14,3 +14,6 @@ __pycache__/
 
 # Compiled solver
 solver/tdgl
+
+video/transcript.docx
+video/PFM*.mp4

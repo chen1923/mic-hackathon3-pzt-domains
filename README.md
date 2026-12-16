@@ -4,7 +4,7 @@
 
 - Video: https://youtu.be/W79L0ZIla3Y
 - Two-page summary: [summary/summary.pdf](summary/summary.pdf) ([download](https://github.com/chen1923/mic-hackathon3-pzt-domains/raw/main/summary/summary.pdf))
-- Slides and transcript: [video/slides.pptx](video/slides.pptx), [video/transcript.docx](video/transcript.docx)
+- Slides: [video/slides.pptx](video/slides.pptx)
 - Data: R. Proksch, Zenodo, https://doi.org/10.5281/zenodo.23320090
 - Code: https://github.com/chen1923/mic-hackathon3-pzt-domains
 
@@ -62,7 +62,7 @@ The result of the full fit is stored in `results/model_grain.npz`, so the figure
 | `src/thermal.py` | model with thermal noise: fit on frames 1-19, test on later frames (1620 runs, about 1.6 h on 96 cores) |
 | `src/predict_ml.py` | machine-learning test |
 | `src/summary_doc.py`, `src/video_slides.py` | build the summary, the slides, and the movie |
-| `figures/`, `results/`, `summary/`, `video/` | figures, stored fit, two-page summary, slides with transcript and movie |
+| `figures/`, `results/`, `summary/`, `video/` | figures, stored fit, two-page summary, slides and movie |
 | `reference/` | official challenge material |
 
 ## Data
