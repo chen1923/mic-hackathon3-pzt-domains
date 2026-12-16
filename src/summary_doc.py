@@ -184,7 +184,7 @@ def document():
 
     p("Data, code, and disclosure", "Heading 1")
     p("The data are from R. Proksch (Zenodo, doi 10.5281/zenodo.23320090). The code is available at "
-      "github.com/chen1923/mic-hackathon3-pzt-domains, and the video at [[link]]. "
+      "github.com/chen1923/mic-hackathon3-pzt-domains, and the video at youtu.be/cnqZUv1Ndpk. "
       "The image analysis and the first model version were completed on December 14, before the official start. "
       "An AI coding assistant was used for code, analysis, and text.", align=WD_ALIGN_PARAGRAPH.LEFT)
     d.core_properties.title = "Grain-Dependent Ferroelectric Domain Growth in PZT Ceramics"
