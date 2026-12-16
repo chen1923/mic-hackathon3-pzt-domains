@@ -135,14 +135,14 @@ class Figures:
         return self.save(fig, "equation")
 
     def displacement(self):
-        s, c = self.z["HH_grn"], self.c
-        sim = displacement(switching_frame(s, self.n), s[0] & c.valid, c.valid & ~s[0], c.px, self.n, c.valid)[0][1:]
         ls.apply(14)
         fig, a = plt.subplots(figsize=(7.4, 4.6), layout="constrained")
-        f = np.arange(1, self.n)
-        a.plot(f, self.d, "-s", color=ls.K, label="measured")
-        a.plot(f, sim, "-o", color=ls.R, label="model")
-        a.set(xlabel="Frame", ylabel="Wall displacement (nm/frame)", ylim=(0, 50))
+        f, V = np.arange(1, self.n), self.c.bias
+        low = V[1:] < np.maximum.accumulate(V)[:-1]
+        a.plot(f, self.d, "-", color=ls.K)
+        a.plot(f[~low], self.d[~low], "s", color=ls.K, label="at or above earlier maximum")
+        a.plot(f[low], self.d[low], "o", color=ls.R, label="below earlier maximum")
+        a.set(xlabel="Frame", ylabel="Wall displacement (nm/frame)", ylim=(0, 28))
         a.legend(loc="upper right")
         return self.save(fig, "displacement")
 
@@ -179,18 +179,18 @@ SCRIPT = [
     ("Wall velocity and bias history", 14,
      "The wall velocity is not determined by the bias alone. When the same bias is applied again, the walls move about half as fast. "
      "This suggests that weakly pinned wall segments move first."),
+    ("Wall motion below maximum bias", 17,
+     "The walls also keep moving when the bias is below its earlier maximum. In frames 22 to 31, they move at about 8 nanometers per frame, "
+     "which is far above the noise level. Therefore, switching does not require a new maximum in bias."),
     ("Phase-field model", 19,
      "We then developed a phase-field model and solved it with our own C code. It starts from the first measured image. "
      "A random well depth pins the walls, and each grain has its own field factor, which is similar to the Schmid factor."),
     ("Measured and simulated switching", 19,
      "With a uniform field, the right grain switches almost completely, which is not observed. With a field factor for each grain, a large area "
      "remains unswitched, as in the measurement. This model also predicts the switching sequence better than the distance to the initial domains."),
-    ("Wall motion below maximum bias", 23,
-     "The measured walls keep moving at about 8 nanometers per frame, even when the bias is below its earlier maximum. The model captures "
-     "which grains switch, but not this steady motion. We also added thermal noise to the model, but it did not improve the prediction of "
-     "this motion, so its origin is still open."),
-    ("Domain evolution", 11,
-     "This movie compares the measured and the simulated domain evolution in all 39 frames."),
+    ("Domain evolution", 22,
+     "This movie compares the measured and the simulated domain evolution in all 39 frames. The model captures which grains switch. However, "
+     "below the maximum bias its walls move at only about 3 nanometers per frame, and adding thermal noise did not improve this."),
     ("Data and code", 18,
      "The field factors are fitted, so orientation measurements are needed to test them. The agreement with series CC is still limited, and the model needs to be improved for this series. The data and the code are openly available. "
      "Thank you for watching."),
@@ -248,15 +248,18 @@ def slides(f):
     text(made[2], ["Newly switched area", "connected to existing domains:", "Series HH: *99%* (random 15%)", "Series CC: *98%* (random 33%)"], 8.2, 2.6, 4.8, 3)
     picture(made[3], f.visits(), 0.8, 1.4, 7.4, "Wall displacement against bias by visit")
     text(made[3], ["Same bias, later visit:", "*about half* the velocity"], 8.8, 3.0, 4.2, 2)
-    picture(made[4], f.equation(), 2.6, 1.2, 8.0, "Phase-field equation")
-    picture(made[4], f.inputs(), 0.6, 2.4, 12.1, "Model inputs: first image, well depth, field factor")
-    picture(made[5], f.switching(["Measured", "Uniform field", "Field per grain"], 12.1), 0.6, 1.2, 12.1, "Measured and simulated switching bias")
-    text(made[5], ["Rank correlation, switching sequence: *0.52*"], 0.6, 6.1, 6, 0.5)
-    text(made[5], ["Distance alone: 0.39"], 7.2, 6.1, 5, 0.5)
+    picture(made[4], f.displacement(), 0.8, 1.4, 8.0, "Measured wall displacement per frame")
+    text(made[4], ["Bias below earlier maximum", "(frames 22 to 31):", "*7.9 nm/frame*", "Noise level: 0.04 nm/frame"], 9.2, 2.6, 3.9, 3)
+    picture(made[5], f.equation(), 2.6, 1.2, 8.0, "Phase-field equation")
+    picture(made[5], f.inputs(), 0.6, 2.4, 12.1, "Model inputs: first image, well depth, field factor")
+    picture(made[6], f.switching(["Measured", "Uniform field", "Field per grain"], 12.1), 0.6, 1.2, 12.1, "Measured and simulated switching bias")
+    text(made[6], ["Rank correlation, switching sequence: *0.52*"], 0.6, 6.1, 6, 0.5)
+    text(made[6], ["Distance alone: 0.39"], 7.2, 6.1, 5, 0.5)
     mp4, poster = f.movie()
-    made[7].shapes.add_movie(str(mp4), Inches(1.65), Inches(1.3), Inches(10.0), Inches(5.625), poster_frame_image=str(poster), mime_type="video/mp4")
-    picture(made[6], f.displacement(), 0.8, 1.4, 8.0, "Measured and simulated wall displacement per frame")
-    text(made[6], ["Bias below earlier maximum", "(frames 22 to 31):", "*7.9 nm/frame* measured", "3.1 nm/frame model", "Thermal noise: no improvement"], 9.2, 2.4, 3.9, 3.4)
+    made[7].shapes.add_movie(str(mp4), Inches(1.87), Inches(1.25), Inches(9.6), Inches(5.4), poster_frame_image=str(poster), mime_type="video/mp4")
+    text(made[7], ["Wall motion, frames 22–31:"], 1.87, 6.8, 3.6, 0.5)
+    text(made[7], ["measured 7.9 nm/frame"], 5.6, 6.8, 3.4, 0.5)
+    text(made[7], ["model 3.1 nm/frame"], 8.8, 6.8, 3.2, 0.5)
     for x, name, label, link in ((0.9, "qr_code", "Code (MIT License)", "github.com/chen1923/ mic-hackathon3-pzt-domains"),
                                  (5.1, "qr_website", "Personal website", "chen1923.github.io")):
         picture(made[8], ASSETS / f"{name}.png", x, 1.7, 2.9, f"QR code: {link.replace(' ', '')}")
