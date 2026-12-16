@@ -1,5 +1,13 @@
 # Ferroelectric Domain Dynamics in PZT Ceramics
 
+**Links**
+
+- Video: https://youtu.be/W79L0ZIla3Y
+- Two-page summary: [summary/summary.pdf](summary/summary.pdf) ([download](https://github.com/chen1923/mic-hackathon3-pzt-domains/raw/main/summary/summary.pdf))
+- Slides and transcript: [video/slides.pptx](video/slides.pptx), [video/transcript.docx](video/transcript.docx)
+- Data: R. Proksch, Zenodo, https://doi.org/10.5281/zenodo.23320090
+- Code: https://github.com/chen1923/mic-hackathon3-pzt-domains
+
 Microscopy Hackathon 3, challenge 2.1, "Physics of Ferroelectric Domain Dynamics" (Sergei Kalinin, University of Tennessee, Knoxville; Roger Proksch, Oxford Instruments Asylum Research).
 
 **Question.** What controls where and when a ferroelectric domain switches in PZT ceramics under an applied tip bias?
