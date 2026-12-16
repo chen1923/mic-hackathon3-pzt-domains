@@ -9,6 +9,7 @@ import numpy as np
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
+from docx.opc.constants import RELATIONSHIP_TYPE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -51,9 +52,9 @@ def figure_maps():
 
 
 def add(par, text):
-    """*italic*, **bold**, _{subscript}, [[to fill in]]."""
+    """*italic*, **bold**, _{subscript}, [[to fill in]], <text|url>."""
     import re
-    for part in re.split(r"(\*\*.+?\*\*|\*.+?\*|_\{.+?\}|\[\[.+?\]\])", text):
+    for part in re.split(r"(\*\*.+?\*\*|\*.+?\*|_\{.+?\}|\[\[.+?\]\]|<[^|<>]+\|[^<>]+>)", text):
         if part.startswith("**"):
             par.add_run(part[2:-2]).bold = True
         elif part.startswith("*"):
@@ -62,9 +63,21 @@ def add(par, text):
             par.add_run(part[2:-1]).font.subscript = True
         elif part.startswith("[["):
             par.add_run(part[1:-1]).font.highlight_color = WD_COLOR_INDEX.YELLOW
+        elif part.startswith("<") and "|" in part:
+            link(par, *part[1:-1].split("|"))
         elif part:
             par.add_run(part)
     return par
+
+
+def link(par, text, url):
+    """Clickable text, blue and underlined."""
+    h = OxmlElement("w:hyperlink")
+    h.set(qn("r:id"), par.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True))
+    r = par.add_run(text)
+    r.font.color.rgb, r.font.underline = RGBColor(0x05, 0x63, 0xC1), True
+    h.append(r._r)
+    par._p.append(h)
 
 
 def document():
@@ -183,8 +196,9 @@ def document():
       "help to clarify these points.")
 
     p("Data, code, and disclosure", "Heading 1")
-    p("The data are from R. Proksch (Zenodo, doi 10.5281/zenodo.23320090). The code is available at "
-      "github.com/chen1923/mic-hackathon3-pzt-domains, and the video at youtu.be/W79L0ZIla3Y. "
+    p("The data are from R. Proksch (Zenodo, <doi 10.5281/zenodo.23320090|https://doi.org/10.5281/zenodo.23320090>). The code is available at "
+      "<github.com/chen1923/mic-hackathon3-pzt-domains|https://github.com/chen1923/mic-hackathon3-pzt-domains>, "
+      "and the video at <youtu.be/W79L0ZIla3Y|https://youtu.be/W79L0ZIla3Y>. "
       "The image analysis and the first model version were completed on December 14, before the official start. "
       "An AI coding assistant was used for code, analysis, and text.", align=WD_ALIGN_PARAGRAPH.LEFT)
     d.core_properties.title = "Grain-Dependent Ferroelectric Domain Growth in PZT Ceramics"
