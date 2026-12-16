@@ -3,11 +3,15 @@
  * p(x, y) is the out-of-plane polarization scaled to +-1 (+1 = favored, -1 = unfavored).
  *
  *   F = sum over pixels of  alpha a(x) (-p^2/2 + p^4/4) + (kappa/2) |grad p|^2 - (m(x) E(t) + h(x)) p
- *   dp/dt = L [ alpha a(x) (p - p^3) + kappa lap p + m(x) E(t) + h(x) ]
+ *   dp/dt = L [ alpha a(x) (p - p^3) + kappa lap p + m(x) E(t) + h(x) ] + sqrt(2 L theta) eta(x, t)
  *
  * a(x) > 0 changes the depth of the double well from place to place (disorder without a preferred
  * sign: it pins walls but does not favour either polarization); h(x) is a random field (with a sign);
  * m(x) is the share of the applied field that drives p at x (e.g. one value per grain, from its orientation).
+ *
+ * eta is white noise in space (per pixel) and time, so theta is the thermal energy in the units of F
+ * (fluctuation-dissipation). Each step adds sqrt(2 L theta dt) r with r uniform and of unit variance,
+ * which gives the same averages as Gaussian noise to first order in dt. theta = 0: no noise.
  *
  * Grid spacing = 1 pixel. Explicit Euler, five-point Laplacian. Grain boundary pixels are
  * not updated and every face that touches one has zero gradient coupling, so a domain wall
@@ -17,7 +21,8 @@
  * Usage: tdgl input.bin output.bin
  * input.bin (little endian):
  *   int32  nx, ny, nframes, steps_per_frame, write_p
- *   double dt, alpha, kappa, L
+ *   double dt, alpha, kappa, L, theta
+ *   uint64 seed        of the noise
  *   double p0[ny*nx]   initial state
  *   uint8  gb[ny*nx]   1 = grain boundary pixel
  *   double h[ny*nx]    static random field
@@ -44,17 +49,29 @@ static void xread(void *buf, size_t size, size_t n, FILE *f, const char *what)
     if (fread(buf, size, n, f) != n) { fprintf(stderr, "short read: %s\n", what); exit(1); }
 }
 
+/* splitmix64: one 64-bit state per run, uniform output */
+static inline uint64_t next(uint64_t *s)
+{
+    uint64_t z = (*s += 0x9e3779b97f4a7c15ULL);
+    z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+    return z ^ (z >> 31);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 3) { fprintf(stderr, "usage: %s input.bin output.bin\n", argv[0]); return 1; }
     FILE *fi = fopen(argv[1], "rb");
     if (!fi) { perror(argv[1]); return 1; }
     int32_t hdr[5];
-    double par[4];
+    double par[5];
+    uint64_t seed;
     xread(hdr, sizeof(int32_t), 5, fi, "header");
-    xread(par, sizeof(double), 4, fi, "parameters");
+    xread(par, sizeof(double), 5, fi, "parameters");
+    xread(&seed, sizeof(uint64_t), 1, fi, "seed");
     const int nx = hdr[0], ny = hdr[1], nframes = hdr[2], steps = hdr[3], write_p = hdr[4];
-    const double dt = par[0], alpha = par[1], kappa = par[2], L = par[3];
+    const double dt = par[0], alpha = par[1], kappa = par[2], L = par[3], theta = par[4];
+    if (!(theta >= 0)) { fprintf(stderr, "theta must not be negative\n"); return 1; }
     const size_t n = (size_t)nx * ny;
 
     double *p = xmalloc(n * sizeof(double)), *q = xmalloc(n * sizeof(double));
@@ -98,6 +115,7 @@ int main(int argc, char **argv)
     int8_t *sgn = xmalloc(n);
     float *pf = xmalloc(n * sizeof(float));
     const double a = dt * L;
+    const double amp = sqrt(2 * L * theta * dt) * sqrt(12.0);    /* uniform on (-1/2, 1/2) has variance 1/12 */
 
     for (int f = 0; f < nframes; f++) {
         const double e = E[f];
@@ -117,6 +135,11 @@ int main(int argc, char **argv)
                     q[i] = gb[i] ? pi : pi + a * force;
                 }
             }
+            if (theta > 0)
+                for (size_t i = 0; i < n; i++) {
+                    const double u = (double)(next(&seed) >> 11) * 0x1.0p-53 - 0.5;
+                    if (!gb[i]) q[i] += amp * u;
+                }
             double *t = p; p = q; q = t;
         }
         for (size_t i = 0; i < n; i++) {

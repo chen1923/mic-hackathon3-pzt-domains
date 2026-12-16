@@ -168,9 +168,9 @@ def document():
             r.font.size, r.bold = Pt(10), i == 0
     t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
     q = p("The main difference between the model and the measurement is the motion after the bias is decreased. In frames 22 to 31, the simulated walls "
-          "advance by only 3.1 nm per frame and nearly stop in some frames (Figure 2). Since thermal activation is not considered in the model, "
-          "it is a likely origin of the continued motion in the measurement, although an effect of repeated "
-          "scanning cannot be excluded.")
+          "advance by only 3.1 nm per frame (Figure 2; 0.6 to 4.1 nm for five random pinning fields). Adding thermal noise, with the parameters "
+          "fitted to frames 1 to 19, did not improve the prediction of this motion. Its origin is therefore still open, and an effect of "
+          "repeated scanning cannot be excluded.")
     q.paragraph_format.space_before = Pt(6)
     picture(FIG2, "Figure 2. Average wall displacement in series HH versus frame and bias (measured).",
             "Wall displacement per frame against frame number and against bias", 5.1)

@@ -185,11 +185,12 @@ SCRIPT = [
     ("Measured and simulated switching", 19,
      "With a uniform field, the right grain switches almost completely, which is not observed. With a field factor for each grain, a large area "
      "remains unswitched, as in the measurement. This model also predicts the switching sequence better than the distance to the initial domains."),
+    ("Wall motion below maximum bias", 23,
+     "The measured walls keep moving at about 8 nanometers per frame, even when the bias is below its earlier maximum. The model captures "
+     "which grains switch, but not this steady motion. We also added thermal noise to the model, but it did not improve the prediction of "
+     "this motion, so its origin is still open."),
     ("Domain evolution", 11,
      "This movie compares the measured and the simulated domain evolution in all 39 frames."),
-    ("Motion after bias decrease", 18,
-     "One difference remains. After the bias is decreased, the measured walls keep moving at about 8 nanometers per frame, but the simulated walls "
-     "nearly stop. Thermally activated motion is a likely reason, because it is not included in the model."),
     ("Data and code", 18,
      "The field factors are fitted, so orientation measurements are needed to test them. The agreement with series CC is still limited, and the model needs to be improved for this series. The data and the code are openly available. "
      "Thank you for watching."),
@@ -253,9 +254,9 @@ def slides(f):
     text(made[5], ["Rank correlation, switching sequence: *0.52*"], 0.6, 6.1, 6, 0.5)
     text(made[5], ["Distance alone: 0.39"], 7.2, 6.1, 5, 0.5)
     mp4, poster = f.movie()
-    made[6].shapes.add_movie(str(mp4), Inches(1.65), Inches(1.3), Inches(10.0), Inches(5.625), poster_frame_image=str(poster), mime_type="video/mp4")
-    picture(made[7], f.displacement(), 0.8, 1.4, 8.0, "Measured and simulated wall displacement per frame")
-    text(made[7], ["Bias below earlier maximum", "(frames 22 to 31):", "*7.9 nm/frame* measured", "3.1 nm/frame model"], 9.2, 2.6, 3.9, 3)
+    made[7].shapes.add_movie(str(mp4), Inches(1.65), Inches(1.3), Inches(10.0), Inches(5.625), poster_frame_image=str(poster), mime_type="video/mp4")
+    picture(made[6], f.displacement(), 0.8, 1.4, 8.0, "Measured and simulated wall displacement per frame")
+    text(made[6], ["Bias below earlier maximum", "(frames 22 to 31):", "*7.9 nm/frame* measured", "3.1 nm/frame model", "Thermal noise: no improvement"], 9.2, 2.4, 3.9, 3.4)
     for x, name, label, link in ((0.9, "qr_code", "Code (MIT License)", "github.com/chen1923/ mic-hackathon3-pzt-domains"),
                                  (5.1, "qr_website", "Personal website", "chen1923.github.io")):
         picture(made[8], ASSETS / f"{name}.png", x, 1.7, 2.9, f"QR code: {link.replace(' ', '')}")

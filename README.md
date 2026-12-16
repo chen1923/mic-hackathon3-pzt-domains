@@ -10,7 +10,7 @@ Microscopy Hackathon 3, challenge 2.1, "Physics of Ferroelectric Domain Dynamics
 - Switching occurs by growth of existing domains: 98.9% of the newly switched area is connected to favored area of the previous frame (15% for random placement).
 - The wall velocity depends on the bias history: at the same bias, the last visit is about half as fast as the first. Walls keep moving after the bias is decreased.
 - A field factor for each grain, similar to the Schmid factor, reduces the error of the fitted area curves from 0.074 to 0.042 and predicts the switching sequence better than the distance to the initial domains (rank correlation +0.52 against +0.39).
-- The model does not reproduce the motion after the bias is decreased, and its transfer to the second series (CC) is limited.
+- The model does not reproduce the motion after the bias is decreased. Adding thermal noise (`src/thermal.py`) did not improve this. Its transfer to the second series (CC) is limited.
 
 ![Measured and simulated switching bias](figures/summary_maps.png)
 
@@ -51,6 +51,7 @@ The result of the full fit is stored in `results/model_grain.npz`, so the figure
 | `src/model_grain.py`, `src/verify.py` | model with a field factor per grain, fit and tests |
 | `src/model.py` | first model version and shared functions |
 | `src/creep.py` | wall displacement per frame |
+| `src/thermal.py` | model with thermal noise: fit on frames 1-19, test on later frames (1620 runs, about 1.6 h on 96 cores) |
 | `src/predict_ml.py` | machine-learning test |
 | `src/summary_doc.py`, `src/video_slides.py` | build the summary, the slides, and the movie |
 | `figures/`, `results/`, `summary/`, `video/` | figures, stored fit, two-page summary, slides with transcript and movie |

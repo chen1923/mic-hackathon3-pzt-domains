@@ -151,6 +151,22 @@ Script: `src/creep.py` (3 s, no simulation). Figure: `hh_wall_displacement.png`.
 
 **History.** At the same bias, the last visit is at a median 0.53 of the speed of the first (13 bias values, range 0.35 to 1.21; 0.50 to 0.59 with other smoothing and agreement settings). From one frame to the next the speed still follows the bias step (correlation +0.47, about 30% per V). Reading: easy wall segments move first, the remaining ones are held more strongly.
 
-**Walls keep moving below the earlier maximum bias.** Frames 22-31 with bias 0.5 to 1.5 V below the earlier maximum: 7.9 nm per frame (5.9 to 12.5); switching in the opposite direction, used as noise floor, 0.04. TDGL with a field per grain: 3.1, and nearly 0 (0.1 to 0.7) in frames 25, 26, 30. The model has pinning but no thermal activation, so its walls stop when the bias drops. This is where its missing time effect (0.16 against 0.37) comes from. Thermally activated motion is the likely reason, not a proven one: repeated scanning by the tip would look the same.
+**Walls keep moving below the earlier maximum bias.** Frames 22-31 with bias 0.5 to 1.5 V below the earlier maximum: 7.9 nm per frame (5.9 to 12.5); switching in the opposite direction, used as noise floor, 0.04. TDGL with a field per grain: 3.1, and nearly 0 (0.1 to 0.7) in frames 25, 26, 30. The model has pinning but no thermal activation, so its walls stop when the bias drops. This is where its missing time effect (0.16 against 0.37) comes from. Thermally activated motion was the first guess (tested below, not supported by the fit): repeated scanning by the tip would look the same.
 
 **Grains: no independent support for m_g.** In frames 1-19 the mean speed is 22.6 (central), 8.9 (bottom), 4.5 (right) nm per frame, the same order as m_g (1, 0.70, 0.36). One law in m_g V fits better than one in V (rms of ln d 0.47 against 0.85), but a separate speed prefactor per grain does at least as well (0.40). Speeds and area curves are also the same data. The test cannot tell a different driving field from a different mobility.
+
+## 2026-12-16: Does thermal noise explain the motion after the bias decreases? No.
+
+Code: `src/thermal.py`; `solver/tdgl.c` now takes a noise strength theta (theta = 0 gives the stored result exactly; noise variance within 1% of the Boltzmann average; a pinned wall creeps at theta = 0.1). Run on cardinal (job 17999740, 95 min, 96 cores, 1620 runs). Rules were fixed before the scan: sigma, ell, beta, m_right, m_bottom and theta are chosen on the grain areas of HH frames 1-19; later frames are the test.
+
+| chosen on frames 1-19 | rms 1-19 | rms 20-38 | wall, frames 22-31 (nm/frame), seeds | rank corr., seeds |
+|---|---|---|---|---|
+| measured | | | 7.9 | |
+| theta = 0 | 0.0177 | 0.0742 | 7.6 (0.9 to 16.6) | +0.596 (+0.545 to +0.671) |
+| theta = 0.1 (selected) | 0.0167 | 0.0681 | 16.4 (8.7 to 24.7) | +0.560 (+0.495 to +0.650) |
+
+**Answer.** The area of frames 1-19 hardly separates the theta values (rms 0.0167 to 0.0208), and the selected one moves the walls further from the measurement. Peaks in frames 1-21 stay at 38 to 67 nm/frame for every theta (measured 20). With a fit on all frames theta = 0 is best (rms 1-19 0.028, 20-38 0.022). Noise alone, with the same law for the rest, is not enough; this does not rule out thermal activation in the material.
+
+**A hand-picked set that looks right is not a result.** sigma 1.2, ell 40, theta 0.2, half the field: 8.7 nm/frame in the dropped frames and a peak of 20, but the grain areas are then far off (rms 0.097 in frames 1-19). It gets the speed by switching too little.
+
+**Seeds.** The model shown on the slides (fit on all frames, no noise) gives 3.1 nm/frame with seed 0 and 0.6 to 4.1 (mean 2.4) with five disorder seeds, always below 7.9. The theta = 0 set fitted on frames 1-19 scatters much more, because little wall is left in the central grain.

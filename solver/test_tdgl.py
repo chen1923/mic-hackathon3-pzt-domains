@@ -82,10 +82,43 @@ def test_field_factor():
     assert left == 1 and right == 0
 
 
+def test_thermal_variance():
+    """Uncoupled pixels near p = 1: mean square of p - <p> against the Boltzmann average of exp(-f / theta)."""
+    z = np.zeros((100, 100))
+    q = np.linspace(0.0, 2.0, 20001)
+    for theta in (0.01, 0.03):
+        _, p = run(np.ones((100, 100)), z, z, np.zeros(20), 500, 0.01, kappa=0.0, write_p=True, theta=theta, seed=1)
+        w = np.exp(-(-q ** 2 / 2 + q ** 4 / 4 + 0.25) / theta)
+        mean = np.sum(q * w) / np.sum(w)
+        var = np.sum((q - mean) ** 2 * w) / np.sum(w)
+        x = p[5:][p[5:] > 0]
+        print(f"thermal noise, theta = {theta}: variance {x.var():.5f}, Boltzmann {var:.5f}")
+        assert abs(x.var() / var - 1) < 0.05
+
+
+def test_thermal_creep():
+    """A wall held by pinning at zero temperature moves on with noise, and no domain forms away from it."""
+    from scipy.ndimage import gaussian_filter
+    ny, nx = 128, 256
+    w = gaussian_filter(np.random.default_rng(0).standard_normal((ny, nx)), 2)
+    a = np.exp(0.6 * np.clip(w / w.std(), -3, 3))
+    p0 = np.tile(np.where(np.arange(nx) < 60, 1.0, -1.0), (ny, 1))
+    z = np.zeros((ny, nx))
+    gain = []
+    for theta in (0.0, 0.1):
+        s = run(p0, z, z, [0.03] * 8, 5000, 0.02, kappa=KAPPA, a=a, theta=theta, seed=2)
+        gain.append((s[-1].mean() - s[3].mean()) * nx)
+        print(f"pinned wall, theta = {theta}: advance in the last four frames {gain[-1]:.2f} px, far region favored {s[-1][:, 200:].mean():.4f}")
+        assert s[-1][:, 200:].mean() < 1e-3
+    assert abs(gain[0]) < 0.05 and gain[1] > 0.5
+
+
 if __name__ == "__main__":
     test_wall_velocity()
     test_coercive_field()
     test_boundary_blocks_wall()
     test_well_depth()
     test_field_factor()
+    test_thermal_variance()
+    test_thermal_creep()
     print("all checks passed")
